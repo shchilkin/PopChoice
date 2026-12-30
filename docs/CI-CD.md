@@ -61,7 +61,7 @@ The `storybook-tests` job runs `npx playwright install-deps` on every CI run and
 
 The `storybook-tests` job caches Playwright browser binaries in `~/.cache/ms-playwright` using `actions/cache@v5`, keyed on the OS and `package-lock.json` hash. On a cache hit, the browser download step is skipped, but `npx playwright install-deps` still runs because Linux system packages are not part of the Playwright browser cache.
 
-The `a11y-tests` job intentionally avoids this cache path. It runs inside the pinned official `mcr.microsoft.com/playwright:v1.61.0-noble` container, matching the `playwright` package version in `package-lock.json`, so Chromium and system dependencies are already present in the image. The job uses GitHub service containers for PostgreSQL and Redis, then runs the e2e migration/seed script with `E2E_SKIP_DOCKER=1`.
+The `a11y-tests` job intentionally avoids this cache path. It runs inside the pinned official `mcr.microsoft.com/playwright:v1.63.0-noble` container, matching the `playwright` package version in `package-lock.json`, so Chromium and system dependencies are already present in the image. If the versions drift, the job downloads the matching Chromium; update the image tag when that happens. The job uses GitHub service containers for PostgreSQL and Redis, then runs the e2e migration/seed script with `E2E_SKIP_DOCKER=1`.
 
 ### E2E Smoke Tests
 
