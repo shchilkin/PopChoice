@@ -5,12 +5,14 @@ import { Compass, ShieldOff, Sparkles } from 'lucide-react';
 import { useLanguage } from '@/i18n';
 import { palette } from '@/styles/designTokens';
 
-import { FAST_AVOIDS, FAST_DISCOVERY_OPTIONS, FAST_INTENTS } from '../../constants';
+import { FAST_AVOID_GROUPS, FAST_DISCOVERY_OPTIONS, FAST_INTENTS } from '../../constants';
 
 import { OptionIcon, SelectableOptionButton, SelectionMark, StepHeader } from './StepPrimitives';
 
 import type { FastAvoid, FastDiscovery, FastIntent, PersonAnswers } from '../../types';
 import type { ReactNode } from 'react';
+
+const MAX_FAST_INTENTS = 3;
 
 interface FastPickStepProps {
   person: PersonAnswers;
@@ -18,7 +20,7 @@ interface FastPickStepProps {
 }
 
 type FastIntentOption = (typeof FAST_INTENTS)[number];
-type FastAvoidOption = (typeof FAST_AVOIDS)[number];
+type FastAvoidOption = (typeof FAST_AVOID_GROUPS)[number][number];
 type FastDiscoveryOption = (typeof FAST_DISCOVERY_OPTIONS)[number];
 
 export function FastIntentStep({ person, onUpdate }: FastPickStepProps) {
@@ -103,7 +105,7 @@ export function FastDiscoveryStep({ person, onUpdate }: FastPickStepProps) {
 }
 
 function FastOptionGrid({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{children}</div>;
+  return <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">{children}</div>;
 }
 
 function AvoidsStepShell({
@@ -128,17 +130,21 @@ function AvoidsStepShell({
         title={title}
         subtitle={subtitle}
       />
-      <FastOptionGrid>
-        {FAST_AVOIDS.map((option) => (
-          <FastAvoidOptionButton
-            key={option.id}
-            option={option}
-            person={person}
-            label={labels[option.id]}
-            onUpdate={onUpdate}
-          />
+      <div className="grid gap-4 sm:gap-5">
+        {FAST_AVOID_GROUPS.map((group) => (
+          <FastOptionGrid key={group[0].id}>
+            {group.map((option) => (
+              <FastAvoidOptionButton
+                key={option.id}
+                option={option}
+                person={person}
+                label={labels[option.id]}
+                onUpdate={onUpdate}
+              />
+            ))}
+          </FastOptionGrid>
         ))}
-      </FastOptionGrid>
+      </div>
     </div>
   );
 }
@@ -159,9 +165,11 @@ function FastIntentOptionButton({
 
   return (
     <FastSelectableOption
-      color={option.color}
+      color={palette.gold}
+      iconColor={option.color}
       icon={<option.icon size={16} />}
       label={label}
+      disabled={!selected && person.fastIntent.length >= MAX_FAST_INTENTS}
       selected={selected}
       onClick={() => onUpdate({ fastIntent: nextIntent })}
     />
@@ -217,10 +225,7 @@ function FastDiscoveryOptionButton({
         <option.icon size={19} />
       </OptionIcon>
       <span className="flex-1">
-        <span
-          className="block"
-          style={{ color: selected ? option.color : 'var(--pc-t1)', fontWeight: 600 }}
-        >
+        <span className="block" style={{ color: 'var(--pc-t1)', fontWeight: 600 }}>
           {copy.title}
         </span>
         <span className="block" style={{ color: 'var(--pc-t3)', fontSize: '0.82rem' }}>
@@ -234,26 +239,30 @@ function FastDiscoveryOptionButton({
 
 function FastSelectableOption({
   color,
+  disabled,
+  iconColor = color,
   icon,
   label,
   onClick,
   selected,
 }: {
   color: string;
+  disabled?: boolean;
+  iconColor?: string;
   icon: ReactNode;
   label: string;
   onClick: () => void;
   selected: boolean;
 }) {
   return (
-    <SelectableOptionButton color={color} selected={selected} onClick={onClick}>
-      <OptionIcon color={color} selected={selected}>
+    <SelectableOptionButton color={color} disabled={disabled} selected={selected} onClick={onClick}>
+      <OptionIcon color={iconColor} selected={selected}>
         {icon}
       </OptionIcon>
       <span
         className="flex-1"
         style={{
-          color: selected ? color : 'var(--pc-t2)',
+          color: selected ? 'var(--pc-t1)' : 'var(--pc-chip-text)',
           fontSize: '0.9rem',
           fontWeight: selected ? 600 : 400,
         }}
@@ -272,7 +281,7 @@ function getNextFastIntent(
 ): FastIntent[] {
   return selected
     ? currentIntent.filter((intent) => intent !== intentId)
-    : [...currentIntent, intentId as FastIntent].slice(0, 3);
+    : [...currentIntent, intentId as FastIntent].slice(0, MAX_FAST_INTENTS);
 }
 
 function getNextFastAvoids(

@@ -27,28 +27,26 @@ export const fi: Translations = {
     visitLink: 'Vieraile The Movie Database -sivustolla',
   },
   hero: {
-    badge: 'Tekoäly löytää sinulle sopivan elokuvan',
-    descriptionPre: 'Valitse illan tunnelma, kerro ehdottomat ei:t, ja tekoäly löytää',
-    perfectMovie: 'tämän illan elokuvan',
-    descriptionPost: 'yksin, kaksin tai ryhmässä katsottavaksi.',
+    description: 'Löydä tunnelmaan sopiva elokuva yksin, kaksin tai porukalla.',
     findMyMovie: 'Löydä elokuvani',
     howItWorks: 'Miten se toimii',
-    noSignup: 'Ei rekisteröitymistä · Nopea tai tarkempi haku · Toimii puhelimella',
+    noSignup: '3 tai 7 kysymystä jokaiselle · Ei rekisteröitymistä',
   },
   landingModes: {
     headline: 'Valitse millainen elokuvailta on tulossa',
-    subheadline: 'Yksi painike aloittaa kyselyn. Sisällä valitset huoneeseen sopivan polun.',
+    subheadline:
+      'Valitse ensin kysymysten määrä. Molemmat vaihtoehdot sopivat yksin, kaksin tai porukalla katsomiseen.',
     fastPick: {
       title: 'Pikavalinta',
-      desc: 'Kolme nopeaa signaalia iltoihin, jolloin hyvä lista on tärkeämpi kuin täydellinen kysely.',
+      desc: 'Kerro tunnelmasta, rajoista ja siitä, haluatko kokeilla jotain uutta.',
     },
     normalMatch: {
       title: 'Tarkempi haku',
-      desc: 'Syvempi kierros tunnelmaan, vältettäviin asioihin, löytöhaluun ja vertailuelokuviin.',
+      desc: 'Tarkenna hakua suosikkielokuvilla, lajityypeillä ja näyttelijöillä.',
     },
     duoGroup: {
       title: 'Kaksin & ryhmässä',
-      desc: 'Sama laite, eri maut. PopChoice etsii yhteistä aluetta, ei vain yhtä voittajaa.',
+      desc: 'Anna puhelin vuorotellen jokaiselle. Kaikki saavat vaikuttaa valintaan.',
     },
   },
   features: {
@@ -80,16 +78,16 @@ export const fi: Translations = {
   quiz: {
     intro: {
       title: 'Löydetään sinulle elokuva',
-      subtitle: 'Valitse ensin, kuinka tarkasti haluat hakea.',
+      subtitle: 'Moneenko kysymykseen kukin haluaa vastata?',
       fastPickTitle: 'Pikavalinta',
-      fastPickDesc: 'Kolme nopeaa signaalia, kun haluat listan heti',
+      fastPickDesc: '3 kysymystä tunnelmasta, rajoista ja uutuuksista',
       normalMatchTitle: 'Tarkempi haku',
-      normalMatchDesc: 'Huolellisempi polku yksin, kaksin tai ryhmälle',
+      normalMatchDesc: '7 kysymystä, myös lajityypeistä ja lempielokuvasta',
       youLabel: 'Sinä',
     },
     normalAudience: {
       title: 'Kuka katsoo?',
-      subtitle: 'Valitse yleisö, sitten vastaa koko hakupolkuun.',
+      subtitle: 'Katsotteko yhdessä? Vastatkaa vuorotellen samalla laitteella.',
       soloTitle: 'Vain minä',
       soloDesc: 'Sooloelokuvailta — personoitu juuri sinulle',
       duoTitle: 'Kahdestaan',
@@ -99,14 +97,14 @@ export const fi: Translations = {
       back: 'Takaisin',
     },
     fastAudience: {
-      title: 'Kenelle pikavalinta?',
-      subtitle: 'Valitse yleisö ensin, sitten kolme nopeaa kierrosta.',
+      title: 'Kuka katsoo?',
+      subtitle: 'Katsotteko yhdessä? Vastatkaa vuorotellen samalla laitteella.',
       soloTitle: 'Vain minä',
-      soloDesc: 'Kolme nopeaa signaalia ja oma suosikkilista',
+      soloDesc: 'Omaan tunnelmaasi sopiva elokuva',
       duoTitle: 'Kaksi henkilöä',
-      duoDesc: 'Nopea kompromissi parille',
+      duoDesc: 'Vastatkaa vuorotellen samalla puhelimella',
       groupTitle: 'Ryhmä',
-      groupDesc: 'Kolmesta kuuteen henkilöä antaa nopeat signaalit samalla laitteella',
+      groupDesc: '3–6 katsojaa samalla laitteella',
       back: 'Takaisin',
     },
     duoSetup: {
@@ -321,9 +319,6 @@ export const fi: Translations = {
     funFactTime: '18 minuuttia',
   },
   results: {
-    badge: 'Henkilökohtaiset suosituksesi',
-    duoBadge: 'Kahden valinta',
-    groupBadge: 'Ryhmän valinta',
     title: 'Löysimme täydellisen elokuvasi',
     duoTitle: 'Löysimme teille kahdelle elokuvan',
     groupTitle: 'Löysimme ryhmällenne elokuvan',
@@ -354,7 +349,6 @@ export const fi: Translations = {
     openPoster: 'Juliste',
     closePoster: 'Sulje juliste',
     posterDialogTitle: 'Juliste elokuvalle {name}',
-    aiPick: 'Tekoälyn valinta',
     match: 'osuma',
     matchTones: {
       strong: 'Tarkka tunnelma',
@@ -378,15 +372,13 @@ export const fi: Translations = {
     minUnit: 'min',
     whyThisFilm: 'Miksi tämä elokuva',
     whyThisFilmForYou: 'Miksi tämä elokuva sinulle',
-    whyThisFilmForGroup: 'Miksi tämä elokuva ryhmällenne',
+    whyThisFilmForGroup: 'Miksi tämä elokuva sopii teille',
     shareResult: 'Jaa tulos',
     shareCopied: 'Linkki kopioitu',
     shareTitle: 'PopChoice valitsi: {name}',
     shareText: 'PopChoice löysi elokuvailtaan: {name}.',
     savedCollection: 'Tallennettu',
     signInToSave: 'Kirjaudu tallentaaksesi',
-    collectionMomentHint:
-      'Tämä on valmis shortlist: tallenna se historiaan tai jaa linkki katseluporukalle.',
     feedbackPrompt: 'Oliko valinta hyödyllinen?',
     feedbackHint: 'Napauta vahvinta signaalia, jotta seuraava valinta oppii tästä.',
     feedbackThanks: 'Kiitos — palaute tallennettiin tulevaa viritystä varten.',
@@ -450,7 +442,7 @@ export const fi: Translations = {
     groupDecisionNote:
       '{name} nousi katsottavimmaksi yhteiseksi valinnaksi {people} henkilölle, tasapainottaen yhteisen tunnelman, sävyn ja aikakauden.',
     expandedDecisionNote: 'PopChoice laajensi hakua TMDB:n kautta, jotta osuma pysyy vahvana.',
-    groupBriefTitle: 'Näin tasapainotimme ryhmän',
+    groupBriefTitle: 'Näin huomioimme toiveenne',
     groupBriefTakeaway:
       'Yhteiset tunnelmat määräävät suunnan ensin. Sävy, aikakausi ja näyttelijävihjeet ratkaisevat tasapelit, jotta ketään ei litistetä pelkäksi keskiarvoksi.',
     groupBriefPeople: 'Katseluporukka',

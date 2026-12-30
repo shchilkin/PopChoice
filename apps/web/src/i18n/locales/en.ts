@@ -27,28 +27,27 @@ export const en = {
     visitLink: 'Visit The Movie Database',
   },
   hero: {
-    badge: 'Taste-Matched by AI',
-    descriptionPre: 'Pick the night, share the dealbreakers, and let AI find',
-    perfectMovie: "tonight's film",
-    descriptionPost: 'for solo, duo, or group watching.',
+    description:
+      'Find a movie that fits your mood, whether you’re watching solo, as a pair or with friends.',
     findMyMovie: 'Find My Movie',
     howItWorks: 'How it works',
-    noSignup: 'No sign-up · Fast or detailed match · Works on mobile',
+    noSignup: '3 or 7 questions each · No sign-up',
   },
   landingModes: {
     headline: 'Choose your kind of movie night',
-    subheadline: 'One button starts the quiz. Inside, pick the path that fits the room.',
+    subheadline:
+      'Pick how many questions to answer. Both options work for one person, two people or a group.',
     fastPick: {
       title: 'Fast Pick',
-      desc: 'Three quick signals for nights when the shortlist matters more than the perfect questionnaire.',
+      desc: 'Choose a mood, what to avoid and how adventurous you feel.',
     },
     normalMatch: {
       title: 'Normal Match',
-      desc: 'A richer pass through mood, avoids, discovery appetite, and optional reference films.',
+      desc: 'Narrow it down with favorite films, genres and actors.',
     },
     duoGroup: {
       title: 'Duo & Group',
-      desc: 'Same device, separate tastes. PopChoice looks for overlap instead of letting one person win.',
+      desc: 'Pass one phone around. Everyone gets a say in the pick.',
     },
   },
   features: {
@@ -82,16 +81,16 @@ export const en = {
   quiz: {
     intro: {
       title: "Let's find your movie",
-      subtitle: 'First choose how much guidance you want.',
+      subtitle: 'How many questions should each person answer?',
       fastPickTitle: 'Fast Pick',
-      fastPickDesc: 'Three quick signals when you want a shortlist now',
+      fastPickDesc: '3 questions about mood, limits and trying something new',
       normalMatchTitle: 'Normal Match',
-      normalMatchDesc: 'A more precise flow for solo, duo, or group night',
+      normalMatchDesc: '7 questions including genres and a favorite film',
       youLabel: 'You',
     },
     normalAudience: {
       title: "Who's watching?",
-      subtitle: 'Choose the audience, then answer the full match flow.',
+      subtitle: 'Watching together? Take turns on one device.',
       soloTitle: 'Just me',
       soloDesc: 'Personalized picks — just for you',
       duoTitle: 'Duo night',
@@ -101,14 +100,14 @@ export const en = {
       back: 'Back',
     },
     fastAudience: {
-      title: 'Who needs a fast pick?',
-      subtitle: 'Choose the audience first, then answer three quick rounds.',
+      title: "Who's watching?",
+      subtitle: 'Watching together? Take turns on one device.',
       soloTitle: 'Just me',
-      soloDesc: 'Three fast signals, one personal shortlist',
+      soloDesc: 'A pick for your mood',
       duoTitle: 'Two people',
-      duoDesc: 'A quick compromise for a pair',
+      duoDesc: 'Take turns on one phone',
       groupTitle: 'Group',
-      groupDesc: 'Three to six people give quick signals on one device',
+      groupDesc: '3 to 6 people on one device',
       back: 'Back',
     },
     duoSetup: {
@@ -321,9 +320,6 @@ export const en = {
     funFactTime: '18 minutes',
   },
   results: {
-    badge: 'Your personalized picks',
-    duoBadge: 'Your duo pick',
-    groupBadge: 'Your group pick',
     title: 'We found your perfect film',
     duoTitle: 'We found your duo film',
     groupTitle: 'We found your group film',
@@ -354,7 +350,6 @@ export const en = {
     openPoster: 'Poster',
     closePoster: 'Close poster',
     posterDialogTitle: 'Poster for {name}',
-    aiPick: 'AI Pick',
     match: 'match',
     matchTones: {
       strong: 'Exact mood fit',
@@ -378,15 +373,13 @@ export const en = {
     minUnit: 'min',
     whyThisFilm: 'Why this film',
     whyThisFilmForYou: 'Why this film for you',
-    whyThisFilmForGroup: 'Why this film for your group',
+    whyThisFilmForGroup: 'Why this fits your tastes',
     shareResult: 'Share result',
     shareCopied: 'Link copied',
     shareTitle: 'PopChoice picked {name}',
     shareText: 'PopChoice found {name} for movie night.',
     savedCollection: 'Saved',
     signInToSave: 'Sign in to save',
-    collectionMomentHint:
-      'Keep this as a real shortlist: save it to your history or share the link with the room.',
     feedbackPrompt: 'Was this useful?',
     feedbackHint: 'Tap the strongest signal so the next pick learns from this one.',
     feedbackThanks: 'Thanks — saved for future tuning.',
@@ -447,7 +440,7 @@ export const en = {
     groupDecisionNote:
       '{name} won as the most watchable overlap for {people} people, balancing shared mood with tone and era.',
     expandedDecisionNote: 'PopChoice widened the search through TMDB to keep the match strong.',
-    groupBriefTitle: 'How we balanced the room',
+    groupBriefTitle: 'How we weighed your preferences',
     groupBriefTakeaway:
       'Shared moods set the direction first. Tone, era, and actor cues then break ties so nobody gets flattened into an average.',
     groupBriefPeople: 'Watching crew',

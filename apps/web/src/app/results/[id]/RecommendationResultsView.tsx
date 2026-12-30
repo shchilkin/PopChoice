@@ -32,7 +32,6 @@ import type { RecommendationResultSignals } from '@/lib/db/recommendations';
 type ResultsCopy = ReturnType<typeof useLanguage>['t']['results'];
 
 type AudienceCopy = {
-  badge: string;
   title: string;
   subtitle: string;
   decisionNoteTemplate: string;
@@ -53,7 +52,6 @@ function getAudienceCopy({
 }): AudienceCopy {
   if (isDuoResult) {
     return {
-      badge: results.duoBadge,
       title: results.duoTitle,
       subtitle: results.duoSubtitle,
       decisionNoteTemplate: results.duoDecisionNote,
@@ -62,7 +60,6 @@ function getAudienceCopy({
 
   if (isGroupResult) {
     return {
-      badge: results.groupBadge,
       title: results.groupTitle,
       subtitle: results.groupSubtitle,
       decisionNoteTemplate: results.groupDecisionNote,
@@ -70,7 +67,6 @@ function getAudienceCopy({
   }
 
   return {
-    badge: results.badge,
     title: results.title,
     subtitle: results.subtitle,
     decisionNoteTemplate: hasActorSignal
@@ -282,8 +278,8 @@ function TopPickSection({
   movie: MovieRecommendation;
 }) {
   return (
-    <div className="mb-10">
-      <div className="flex items-center gap-2 mb-4">
+    <div className="mb-6">
+      <div className="flex items-center gap-2 mb-3">
         <div
           className="w-1.5 h-5 rounded-full"
           style={{ background: 'linear-gradient(180deg, var(--pc-gold), var(--pc-amber))' }}
@@ -489,11 +485,9 @@ export function RecommendationResultsView({
   return (
     <div className="px-4 md:px-8 py-8 max-w-3xl mx-auto w-full">
       <ResultsHeader
-        audienceBadge={audienceCopy.badge}
         audienceTitle={audienceCopy.title}
         audienceSubtitle={audienceCopy.subtitle}
         dbMovieCount={dbMovieCount}
-        isGroupResult={isGroupResult}
         isSharedResult={isSharedResult}
         onShare={handleShare}
         peopleCount={peopleCount}
@@ -501,9 +495,9 @@ export function RecommendationResultsView({
         viewerCanRate={viewerCanRate}
       />
 
-      <GroupInsightsSection groupInsights={groupInsights} isGroupResult={isGroupResult} />
-
       <TopPickSection isGroupResult={isGroupResult} label={t.results.topPick} movie={mainMovie} />
+
+      <GroupInsightsSection groupInsights={groupInsights} isGroupResult={isGroupResult} />
 
       <ResultEvidencePanel
         isGroupResult={isGroupResult}

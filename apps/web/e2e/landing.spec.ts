@@ -101,3 +101,29 @@ for (const copy of localizedLandingSmokeCases) {
     await expect(page.getByRole('heading', { name: copy.aboutFeature })).toBeVisible();
   });
 }
+
+test('the hero keeps its light theme after reload on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockPosterApi(page);
+  await page.goto('/');
+  const hero = page.locator('main section').first();
+  const description = hero.locator('p').first();
+  const overlay = hero.getByTestId('poster-overlay');
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.getByRole('button', { name: /toggle theme/i }).click();
+  await expect(page.locator('html')).toHaveClass(/light/);
+  await expect(overlay).toHaveCSS('background-image', /radial-gradient/);
+  const background = await overlay.evaluate((element) => getComputedStyle(element).backgroundImage);
+  const color = await description.evaluate((element) => getComputedStyle(element).color);
+  await page.reload();
+  await expect(page.locator('html')).toHaveClass(/light/);
+  await expect(hero.locator('img').first()).toBeAttached();
+  await expect(overlay).toHaveCSS('background-image', background);
+  await expect(description).toHaveCSS('color', color);
+  await expect(
+    page.getByRole('button', { name: /toggle theme/i }).locator('.lucide-moon'),
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+  await expect(hero.getByRole('button', { name: 'Find My Movie' })).toBeInViewport({ ratio: 1 });
+});

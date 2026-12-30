@@ -107,19 +107,23 @@ export const FAST_INTENTS: {
   { id: 'dark', icon: Moon, color: palette.gray },
 ];
 
-export const FAST_AVOIDS: {
+export const FAST_AVOID_GROUPS: {
   id: FastAvoid;
   icon: typeof Sun;
   color: string;
-}[] = [
-  { id: 'horror', icon: Skull, color: palette.gray },
-  { id: 'gore', icon: Ghost, color: palette.red },
-  { id: 'slow', icon: TimerOff, color: palette.amber },
-  { id: 'subtitles', icon: Globe, color: palette.blue },
-  { id: 'long', icon: Clock, color: palette.teal },
-  { id: 'obvious', icon: Star, color: palette.gold },
-  { id: 'obscure', icon: Compass, color: palette.green },
-  { id: 'alreadySeen', icon: Film, color: palette.purple },
+}[][] = [
+  [
+    { id: 'horror', icon: Skull, color: palette.gray },
+    { id: 'gore', icon: Ghost, color: palette.red },
+    { id: 'slow', icon: TimerOff, color: palette.amber },
+    { id: 'long', icon: Clock, color: palette.teal },
+  ],
+  [
+    { id: 'subtitles', icon: Globe, color: palette.blue },
+    { id: 'alreadySeen', icon: Film, color: palette.purple },
+    { id: 'obvious', icon: Star, color: palette.gold },
+    { id: 'obscure', icon: Compass, color: palette.green },
+  ],
 ];
 
 export const FAST_DISCOVERY_OPTIONS: {

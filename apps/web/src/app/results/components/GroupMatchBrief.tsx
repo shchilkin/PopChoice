@@ -32,7 +32,7 @@ function BriefRow({ icon, label, value }: { icon: ReactNode; label: string; valu
       <div>
         <div
           className="uppercase tracking-widest"
-          style={{ color: 'var(--pc-t4)', fontSize: '0.62rem' }}
+          style={{ color: 'var(--pc-t4)', fontSize: '0.75rem' }}
         >
           {label}
         </div>
@@ -53,7 +53,7 @@ function ParticipantSignal({
 }) {
   return (
     <li
-      className="grid gap-2 py-3 sm:grid-cols-[minmax(6rem,0.8fr)_1fr] sm:gap-4"
+      className="grid wrap-anywhere gap-2 py-3 sm:grid-cols-[minmax(6rem,0.8fr)_1fr] sm:gap-4"
       style={{
         borderTop: hasDivider ? '1px solid var(--pc-bd1)' : '0',
       }}
@@ -136,40 +136,39 @@ export function GroupMatchBrief({ insights }: { insights: GroupResultInsights })
       }}
       aria-label={t.results.groupBriefTitle}
     >
-      <div className="mb-4 flex items-center gap-2">
-        <Sparkles size={14} style={{ color: 'var(--pc-gold-text)' }} />
-        <h2
-          className="uppercase tracking-widest"
-          style={{ color: 'var(--pc-gold-text)', fontSize: '0.72rem' }}
-        >
+      <details>
+        <summary className="cursor-pointer text-sm font-semibold text-[var(--pc-gold-text)]">
           {t.results.groupBriefTitle}
-        </h2>
-      </div>
+        </summary>
+        <p
+          className="my-5 max-w-2xl"
+          style={{ color: 'var(--pc-t3)', fontSize: '0.86rem', lineHeight: 1.6 }}
+        >
+          {t.results.groupBriefTakeaway}
+        </p>
 
-      <p
-        className="mb-5 max-w-2xl"
-        style={{ color: 'var(--pc-t3)', fontSize: '0.86rem', lineHeight: 1.6 }}
-      >
-        {t.results.groupBriefTakeaway}
-      </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <BriefRow
+            icon={<Users size={14} />}
+            label={t.results.groupBriefPeople}
+            value={view.peopleValue}
+          />
+          <BriefRow
+            icon={<Smile size={14} />}
+            label={t.results.groupBriefSharedMood}
+            value={view.sharedMoods}
+          />
+          <BriefRow icon={<Film size={14} />} label={t.results.groupBriefTone} value={view.tones} />
+          <BriefRow
+            icon={<Sparkles size={14} />}
+            label={t.results.groupBriefEra}
+            value={view.eras}
+          />
+        </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <BriefRow
-          icon={<Users size={14} />}
-          label={t.results.groupBriefPeople}
-          value={view.peopleValue}
-        />
-        <BriefRow
-          icon={<Smile size={14} />}
-          label={t.results.groupBriefSharedMood}
-          value={view.sharedMoods}
-        />
-        <BriefRow icon={<Film size={14} />} label={t.results.groupBriefTone} value={view.tones} />
-        <BriefRow icon={<Sparkles size={14} />} label={t.results.groupBriefEra} value={view.eras} />
-      </div>
-
-      <ActorsBrief view={view} />
-      <ParticipantSignals t={t} view={view} />
+        <ActorsBrief view={view} />
+        <ParticipantSignals t={t} view={view} />
+      </details>
     </motion.section>
   );
 }
@@ -206,7 +205,7 @@ function ParticipantSignals({ t, view }: { t: TranslationCopy; view: GroupMatchB
     >
       <div
         className="mb-1 uppercase tracking-widest"
-        style={{ color: 'var(--pc-t4)', fontSize: '0.62rem' }}
+        style={{ color: 'var(--pc-t4)', fontSize: '0.75rem' }}
       >
         {t.results.groupBriefParticipantSignals}
       </div>

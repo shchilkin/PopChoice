@@ -77,8 +77,8 @@
   /* Image/poster overlays */
   --pc-poster-grad: linear-gradient(
     to bottom,
-    rgba(255, 255, 255, 0.1) 0%,
-    rgba(255, 255, 255, 0.6) 60%,
+    transparent,
+    rgba(255, 255, 255, 0.88) 5rem,
     #ffffff 100%
   );
   --pc-overlay-bg: rgba(255, 255, 255, 0.85);
@@ -202,8 +202,8 @@
   /* Image/poster overlays */
   --pc-poster-grad: linear-gradient(
     to bottom,
-    rgba(9, 9, 15, 0.2) 0%,
-    rgba(9, 9, 15, 0.7) 60%,
+    transparent,
+    rgba(9, 9, 15, 0.88) 5rem,
     #13131f 100%
   );
   --pc-overlay-bg: rgba(9, 9, 15, 0.8);

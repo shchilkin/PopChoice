@@ -25,22 +25,25 @@ export function QuizIntro({ onStartFastPick, onStartNormalMatch }: QuizIntroProp
         transition={{ duration: 0.5 }}
         className="w-full max-w-md"
       >
-        <div className="text-center mb-10">
+        <div className="mb-8 text-center">
           <Mascot width={64} height={64} />
           <h1
-            className="mb-2"
+            className="mt-2 mb-3 text-balance"
             style={{
               fontFamily: "var(--font-oswald), 'Oswald', sans-serif",
               fontWeight: '600',
               textTransform: 'uppercase',
-              fontSize: '2.2rem',
+              fontSize: 'clamp(1.75rem, 7vw, 2.2rem)',
+              lineHeight: 1.15,
               letterSpacing: '0.05em',
               color: 'var(--pc-t1)',
             }}
           >
             {t.quiz.intro.title}
           </h1>
-          <p style={{ color: 'var(--pc-t3)', fontSize: '0.9rem' }}>{t.quiz.intro.subtitle}</p>
+          <p style={{ color: 'var(--pc-chip-text)', fontSize: '0.9rem' }}>
+            {t.quiz.intro.subtitle}
+          </p>
         </div>
 
         <div className="flex flex-col gap-4">
