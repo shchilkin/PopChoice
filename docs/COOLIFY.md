@@ -303,6 +303,10 @@ from the built package when the environment variable is absent, so release
 versions come from the repository and image build rather than manual Coolify
 edits.
 
+Each deployment counts its daily AI limit in its own Redis. Keep the limit low
+on development and previews, because they usually spend from the same OpenAI
+balance as production.
+
 Development resource:
 
 ```ini
@@ -318,6 +322,7 @@ POSTGRES_PASSWORD={{ environment.POSTGRES_PASSWORD }}
 OPENAI_API_KEY={{ environment.OPENAI_API_KEY }}
 OPENAI_ADMIN_API_KEY={{ environment.OPENAI_ADMIN_API_KEY }}
 TMDB_API_KEY={{ environment.TMDB_API_KEY }}
+DAILY_RECOMMENDATION_LIMIT=20
 RESEND_API_KEY={{ environment.RESEND_API_KEY }}
 
 AUTH_SESSION_SECRET={{ environment.AUTH_SESSION_SECRET }}
@@ -398,6 +403,7 @@ POSTGRES_PASSWORD={{ environment.POSTGRES_PASSWORD }}
 OPENAI_API_KEY={{ environment.OPENAI_API_KEY }}
 OPENAI_ADMIN_API_KEY={{ environment.OPENAI_ADMIN_API_KEY }}
 TMDB_API_KEY={{ environment.TMDB_API_KEY }}
+DAILY_RECOMMENDATION_LIMIT=200
 RESEND_API_KEY={{ environment.RESEND_API_KEY }}
 
 AUTH_SESSION_SECRET={{ environment.AUTH_SESSION_SECRET }}

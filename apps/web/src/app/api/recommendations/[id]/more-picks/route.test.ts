@@ -3,10 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockClaimMorePicksRequest = vi.fn();
 const mockStartMorePicksRequest = vi.fn();
+const mockMarkMorePicksStatus = vi.fn();
+const mockConsumeDailyAIRequest = vi.fn<() => Promise<Response | null>>();
 
 vi.mock('@/features/recommendation/morePicksPersistence', () => ({
   claimMorePicksRequest: (...args: Parameters<typeof mockClaimMorePicksRequest>) =>
     mockClaimMorePicksRequest(...args),
+  markMorePicksStatus: (...args: unknown[]) => mockMarkMorePicksStatus(...args),
+}));
+
+vi.mock('@/lib/dailyLimit', () => ({
+  consumeDailyAIRequest: () => mockConsumeDailyAIRequest(),
 }));
 
 vi.mock('@/features/recommendation/morePicksJobs', () => ({
@@ -40,6 +47,7 @@ function makeRequest() {
 describe('POST /api/recommendations/[id]/more-picks', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockConsumeDailyAIRequest.mockResolvedValue(null);
   });
 
   afterEach(() => {
@@ -71,6 +79,22 @@ describe('POST /api/recommendations/[id]/more-picks', () => {
 
     expect(response.status).toBe(409);
     expect(data).toEqual({ error: 'More picks already requested or recommendation not completed' });
+    expect(mockStartMorePicksRequest).not.toHaveBeenCalled();
+    expect(mockConsumeDailyAIRequest).not.toHaveBeenCalled();
+  });
+
+  it('releases the claim when the daily limit is used up', async () => {
+    mockClaimMorePicksRequest.mockResolvedValueOnce({ recommendationId: 'rec-uuid', quizData: {} });
+    mockConsumeDailyAIRequest.mockResolvedValueOnce(new Response(null, { status: 429 }));
+
+    const response = await POST(makeRequest(), { params: Promise.resolve({ id: 'test-slug' }) });
+
+    expect(response.status).toBe(429);
+    expect(mockMarkMorePicksStatus).toHaveBeenCalledWith(
+      'rec-uuid',
+      'failed',
+      'Refused by the daily limit',
+    );
     expect(mockStartMorePicksRequest).not.toHaveBeenCalled();
   });
 

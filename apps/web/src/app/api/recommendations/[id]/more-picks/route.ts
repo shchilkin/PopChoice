@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { startMorePicksRequest } from '@/features/recommendation/morePicksJobs';
-import { claimMorePicksRequest } from '@/features/recommendation/morePicksPersistence';
+import {
+  claimMorePicksRequest,
+  markMorePicksStatus,
+} from '@/features/recommendation/morePicksPersistence';
+import { consumeDailyAIRequest } from '@/lib/dailyLimit';
 import { parseLocaleFromRequest } from '@/lib/locale';
 import { applyRateLimit } from '@/lib/rateLimit';
 
@@ -21,7 +25,7 @@ import {
 
 async function postHandler(
   req: NextRequest,
-  _clientId: string,
+  clientId: string,
   { slug }: { slug: string },
 ): Promise<Response> {
   const rateLimitResponse = await applyRateLimit(req);
@@ -37,6 +41,14 @@ async function postHandler(
       { error: 'More picks already requested or recommendation not completed' },
       { status: 409 },
     );
+  }
+
+  // Counted after the claim, so repeated clicks do not use up the allowance. Releasing the claim
+  // lets the visitor ask again tomorrow.
+  const dailyLimitResponse = await consumeDailyAIRequest(req, clientId);
+  if (dailyLimitResponse) {
+    await markMorePicksStatus(claimed.recommendationId, 'failed', 'Refused by the daily limit');
+    return dailyLimitResponse;
   }
 
   const locale = parseLocaleFromRequest(req);

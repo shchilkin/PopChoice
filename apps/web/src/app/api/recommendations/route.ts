@@ -11,6 +11,7 @@ import {
 } from '@/features/recommendation/jobs';
 import { resolveRecommendationSourceStrategy } from '@/features/recommendation/sourceStrategyPolicy';
 import { recommendationCreateRequestSchema } from '@/features/recommendation/types';
+import { consumeDailyAIRequest } from '@/lib/dailyLimit';
 import { parseLocaleFromRequest } from '@/lib/locale';
 import logger from '@/lib/logger';
 import { applyRateLimit } from '@/lib/rateLimit';
@@ -40,6 +41,12 @@ async function postHandler(req: NextRequest, clientId: string): Promise<Response
     const parsed = await parseCreateRecommendationBody(req);
     const context = getCreateRecommendationContext(req, parsed.data);
     logCreateRecommendationRequest(context);
+
+    // Before moderation, because checking flagged text can call a paid model too.
+    const dailyLimitResponse = context.isDeterministic
+      ? null
+      : await consumeDailyAIRequest(req, clientId);
+    if (dailyLimitResponse) return dailyLimitResponse;
 
     const inputBlockResponse = await getInputBlockResponse(context);
     if (inputBlockResponse) return inputBlockResponse;

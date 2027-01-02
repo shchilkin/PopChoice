@@ -281,6 +281,10 @@ export const fi: Translations = {
       'Jokin katkaisi siirtymän suosituksiin. Vastauksesi ovat yhä tallessa, joten voit yrittää uudelleen tai muuttaa viimeistä kohtaa.',
     submitFailedRetry: 'Yritä uudelleen',
     submitFailedBack: 'Takaisin kyselyyn',
+    dailyLimitTitle: 'Tämän päivän suositukset on käytetty',
+    dailyLimitBody:
+      'Jokainen suositus käyttää maksullista tekoälymallia, joten PopChoicella on päiväraja. Joko sinun rajasi tai sivuston yhteinen raja on täynnä. Palaa huomenna tai selaa elokuvia, jotka ovat jo katalogissa.',
+    dailyLimitBrowse: 'Selaa elokuvia',
     queuedLabel: 'Lämmitetään projektoria',
     realProgressLabel: 'Kootaan suosikkilistaasi',
     stages: {
@@ -460,6 +464,9 @@ export const fi: Translations = {
     morePicksButton: 'Näytä lisää',
     morePicksLoading: 'Rakennetaan lisää valintoja…',
     morePicksEmpty: 'Ei enempää tuloksia juuri nyt.',
+    morePicksFailed:
+      'Uusia valintoja ei saatu haettua. Yritä uudelleen muutaman minuutin kuluttua.',
+    morePicksDailyLimit: 'Uusien valintojen päiväraja on täynnä. Palaa huomenna.',
     morePicksStalled: 'Työ jatkuu taustalla. Päivitä hetken päästä tarkistaaksesi erän.',
     morePicksCompleted: 'Uudet vaihtoehdot ovat valmiina yllä — vertaa niitä päävalintaan.',
   },

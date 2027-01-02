@@ -5,6 +5,7 @@ import { getRecommendationInputBlock, normalizePeopleData } from '@/features/rec
 import { runRecommendationPipeline } from '@/features/recommendation/pipeline';
 import { resolveRecommendationSourceStrategy } from '@/features/recommendation/sourceStrategyPolicy';
 import { apiResponseSchema, requestBodySchema } from '@/features/recommendation/types';
+import { consumeDailyAIRequest } from '@/lib/dailyLimit';
 import { parseLocaleFromRequest } from '@/lib/locale';
 import logger from '@/lib/logger';
 import { recordRecommendationCompletion } from '@/lib/metrics';
@@ -24,7 +25,7 @@ import type { RecommendationSourceStrategy } from '@/features/recommendation/typ
 // ---------------------------------------------------------------------------
 // POST handler
 // ---------------------------------------------------------------------------
-async function postHandler(req: NextRequest): Promise<Response> {
+async function postHandler(req: NextRequest, clientId: string): Promise<Response> {
   const startTime = Date.now();
 
   try {
@@ -33,6 +34,12 @@ async function postHandler(req: NextRequest): Promise<Response> {
 
     const context = await getLegacyRecommendationContext(req);
     logRecommendationRequest(context);
+
+    const dailyLimitResponse = await consumeDailyAIRequest(req, clientId);
+    if (dailyLimitResponse) {
+      recordLegacyRecommendationFailure(startTime);
+      return dailyLimitResponse;
+    }
 
     const inputBlock = await getRecommendationInputBlock(context.allPeopleData);
     if (inputBlock) {

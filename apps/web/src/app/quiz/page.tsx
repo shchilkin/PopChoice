@@ -20,6 +20,7 @@ import { canProceedForStep, getFastStep, getQuestionsStep } from './quizStepView
 import { useQuizSubmission } from './useQuizSubmission';
 
 import type { PersonAnswers } from './types';
+import type { SubmitFailureReason } from './useQuizSubmission';
 
 const MIN_GROUP_PEOPLE = 3;
 
@@ -88,16 +89,24 @@ function LoadingScreen({
 }
 
 function SubmitFailedScreen({
+  dailyLimitReached,
   isActive,
   onBack,
   onRetry,
 }: {
+  dailyLimitReached: boolean;
   isActive: boolean;
   onBack: () => void;
   onRetry: () => void;
 }) {
   if (!isActive) return null;
-  return <QuizSubmitFailedState onBack={onBack} onRetry={onRetry} />;
+  return (
+    <QuizSubmitFailedState
+      dailyLimitReached={dailyLimitReached}
+      onBack={onBack}
+      onRetry={onRetry}
+    />
+  );
 }
 
 function IntroScreen({
@@ -273,9 +282,12 @@ function QuizSession() {
   const fastStep = getFastStep(state.value);
   const isLastStep = getIsLastStep({ fastStep, questionsStep });
 
-  const handleSubmitFailure = useCallback(() => {
-    send({ type: 'SUBMIT_FAILURE' });
-  }, [send]);
+  const handleSubmitFailure = useCallback(
+    (reason?: SubmitFailureReason) => {
+      send({ type: 'SUBMIT_FAILURE', message: reason });
+    },
+    [send],
+  );
 
   const handleSubmitSuccess = useCallback(
     (id: string) => {
@@ -354,6 +366,7 @@ function QuizSession() {
         peopleCount={people.length}
       />
       <SubmitFailedScreen
+        dailyLimitReached={state.context.submitError === 'daily-limit'}
         isActive={state.matches('submitFailed')}
         onBack={() => send({ type: 'BACK' })}
         onRetry={() => send({ type: 'RETRY_SUBMIT' })}
