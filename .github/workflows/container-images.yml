@@ -257,7 +257,7 @@ jobs:
       - name: Trigger Coolify deploy webhook
         if: env.COOLIFY_DEPLOY_WEBHOOK != '' && env.COOLIFY_TOKEN != ''
         run: |
-          curl -fsS --request GET "${COOLIFY_DEPLOY_WEBHOOK}" \
+          curl -fsS --request POST "${COOLIFY_DEPLOY_WEBHOOK}" \
             -H "Authorization: Bearer ${COOLIFY_TOKEN}"
 
       - name: Verify development recovered
@@ -343,7 +343,7 @@ jobs:
       - name: Trigger Coolify deploy webhook
         if: env.COOLIFY_DEPLOY_WEBHOOK != '' && env.COOLIFY_TOKEN != ''
         run: |
-          curl -fsS --request GET "${COOLIFY_DEPLOY_WEBHOOK}" \
+          curl -fsS --request POST "${COOLIFY_DEPLOY_WEBHOOK}" \
             -H "Authorization: Bearer ${COOLIFY_TOKEN}"
 
       - name: Verify production recovered
