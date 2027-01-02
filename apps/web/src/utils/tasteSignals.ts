@@ -8,7 +8,7 @@ export function getAvoidSignalsFromReason(reason: unknown): string[] {
   const value = cleanSignalString(reason);
   if (!value) return [];
 
-  return Array.from(value.matchAll(/Avoid:\s*([^.]*)\./gi)).flatMap((match) =>
+  return Array.from(value.matchAll(/Avoid:\s*([^.]*)(?:\.|$)/gi)).flatMap((match) =>
     (match[1] ?? '')
       .split(',')
       .map((item) => item.trim())

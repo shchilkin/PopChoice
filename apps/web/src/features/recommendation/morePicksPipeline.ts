@@ -12,14 +12,18 @@ import { MOVIE_SEED_JOB_NAME, MOVIE_SEED_JOB_OPTIONS, seedQueue } from '@/lib/jo
 import { LOCALE_LANGUAGE, LOCALE_TO_TMDB_LANG } from '@/lib/locale';
 import logger from '@/lib/logger';
 import { MODELS } from '@/lib/models';
+import { getMovieTitleKey } from '@/lib/movieIdentity';
 import { OPENAI_TIMEOUTS_MS, openAIRequestOptions } from '@/lib/openaiTimeout';
 import { cosineSimilarity, parseTMDBReleaseYear } from '@/lib/tmdb';
 import { getTraceCarrier, withTraceSpan } from '@/lib/tracing';
 
+import { getCandidateConstraints, meetsConstraints } from './constraints';
+import { combineAllPeopleDataToString } from './embedding';
 import { morePicksPersonFormDataSchema } from './morePicksSchemas';
 import { formatTMDBMovieEmbeddingText } from './tmdb/embeddingText';
 import { getTopTMDBGenreIds } from './tmdb/genreSelection';
 
+import type { CandidateConstraints } from './constraints';
 import type { MorePicksPersonFormData } from './morePicksSchemas';
 import type { TMDBDiscoverMovie } from './tmdb';
 import type { MovieRowToInsert } from '@/lib/db/recommendations';
@@ -47,6 +51,7 @@ const tmdbMovieSchema = z.object({
   vote_count: z.number().optional(),
   genre_ids: z.array(z.number()).optional(),
   popularity: z.number().optional(),
+  original_language: z.string().optional(),
   poster_path: z.string().nullable(),
 });
 
@@ -76,7 +81,10 @@ function getDominantValue<TValue extends string>(values: TValue[], fallback: TVa
 }
 
 function getTopGenreIds(allPeopleData: MorePicksPersonFormData[]): number[] {
-  return getTopTMDBGenreIds(allPeopleData.flatMap((person) => person.moodPreference));
+  return getTopTMDBGenreIds(
+    allPeopleData.flatMap((person) => person.moodPreference),
+    { withoutGenreIds: getCandidateConstraints(allPeopleData).excludedGenreIds },
+  );
 }
 
 function normalizeEraPreference(value: string): MorePicksEraPreference {
@@ -127,31 +135,15 @@ export function extractTMDBParams(allPeopleData: MorePicksPersonFormData[]) {
     'light',
   );
 
+  const { excludedGenreIds, maxRuntime } = getCandidateConstraints(allPeopleData);
+
   return {
     genre_ids: getTopGenreIds(allPeopleData),
+    ...(excludedGenreIds.size > 0 ? { without_genre_ids: Array.from(excludedGenreIds) } : {}),
+    ...(maxRuntime ? { with_runtime_lte: maxRuntime } : {}),
     sort_by: getSortBy(dominantTone),
     ...getReleaseDateFilters(dominantEra),
   };
-}
-
-function combineAllPeopleDataToString(allPeopleData: MorePicksPersonFormData[]): string {
-  if (allPeopleData.length === 1) {
-    const data = allPeopleData[0];
-    return Object.entries(data)
-      .filter(([, value]) => !(typeof value === 'string' && value.trim().length === 0))
-      .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(', ') : value}`)
-      .join('\n');
-  }
-  let combined = `Group of ${allPeopleData.length} people preferences:\n\n`;
-  allPeopleData.forEach((personData, index) => {
-    combined += `Person ${index + 1}:\n`;
-    combined += Object.entries(personData)
-      .filter(([, value]) => !(typeof value === 'string' && value.trim().length === 0))
-      .map(([key, value]) => `  ${key}: ${Array.isArray(value) ? value.join(', ') : value}`)
-      .join('\n');
-    combined += '\n\n';
-  });
-  return combined.trim();
 }
 
 function parseMorePicksQuizData(quizData: unknown): MorePicksPersonFormData[] {
@@ -167,6 +159,12 @@ function buildTMDBDiscoverUrl(params: ReturnType<typeof extractTMDBParams>, page
   const url = new URL(`${TMDB_API_BASE}/discover/movie`);
   if (params.genre_ids.length > 0) {
     url.searchParams.set('with_genres', params.genre_ids.join('|'));
+  }
+  if (params.without_genre_ids) {
+    url.searchParams.set('without_genres', params.without_genre_ids.join('|'));
+  }
+  if (params.with_runtime_lte) {
+    url.searchParams.set('with_runtime.lte', String(params.with_runtime_lte));
   }
   url.searchParams.set('sort_by', params.sort_by);
   url.searchParams.set('vote_count.gte', '100');
@@ -186,6 +184,8 @@ async function fetchMorePicksCandidates(input: {
   params: ReturnType<typeof extractTMDBParams>;
   page: number;
   excludeIds: number[];
+  excludeTitles: string[];
+  constraints: CandidateConstraints;
 }): Promise<MorePicksTMDBMovie[]> {
   const url = buildTMDBDiscoverUrl(input.params, input.page);
   const tmdbResponse = await fetch(url.toString(), {
@@ -207,9 +207,17 @@ async function fetchMorePicksCandidates(input: {
   }
 
   const excludedTmdbIds = new Set(input.excludeIds.map((id) => -id));
-  return (parsedDiscover.data.results ?? [])
-    .filter((movie) => !excludedTmdbIds.has(movie.id))
-    .slice(0, MORE_PICKS_PAGE_SIZE);
+  const excludedTitleKeys = new Set(input.excludeTitles.map(getMovieTitleKey));
+  return (parsedDiscover.data.results ?? []).filter(
+    (movie) =>
+      !excludedTmdbIds.has(movie.id) &&
+      !excludedTitleKeys.has(getMovieTitleKey(movie.title)) &&
+      meetsConstraints(
+        // Discover already applied the runtime limit and does not return the runtime.
+        { duration: 0, genreIds: movie.genre_ids, originalLanguage: movie.original_language },
+        input.constraints,
+      ),
+  );
 }
 
 function toTMDBSeedMovie(movie: MorePicksTMDBMovie): TMDBDiscoverMovie {
@@ -257,11 +265,10 @@ async function enqueueMorePicksSeedJob(candidates: MorePicksTMDBMovie[]): Promis
 }
 
 async function computeMorePicksSimilarityMap(
-  allPeopleData: MorePicksPersonFormData[],
+  queryText: string,
   candidates: MorePicksTMDBMovie[],
 ): Promise<Map<number, number>> {
   const similarityMap = new Map<number, number>();
-  const queryText = combineAllPeopleDataToString(allPeopleData);
   const candidateTexts = candidates.map(formatTMDBMovieEmbeddingText);
 
   try {
@@ -457,8 +464,9 @@ async function buildMorePicksMovieRows(input: {
  *
  * @param quizData   - Raw quiz answers (single person or group).
  * @param excludeIds - Negative TMDB IDs (as stored in recommendation_movies) to skip.
- * @param page       - TMDB discover page number (≥2; page 1 is used by the main pipeline).
+ * @param page       - TMDB discover page number.
  * @param locale     - UI locale used for localized titles and AI descriptions.
+ * @param excludeTitles - Titles already shown, for catalog films without a TMDB ID.
  * @returns          Array of `MovieRowToInsert` ready to be persisted.
  * @throws           If TMDB is not configured or the API is unreachable.
  */
@@ -467,6 +475,7 @@ export async function runMorePicksPipeline(
   excludeIds: number[],
   page: number,
   locale: Locale,
+  excludeTitles: string[] = [],
 ): Promise<MovieRowToInsert[]> {
   const tmdbApiKey = process.env.TMDB_API_KEY;
   if (!tmdbApiKey) throw new Error('TMDB_API_KEY not configured');
@@ -475,13 +484,26 @@ export async function runMorePicksPipeline(
   const tmdbLang = LOCALE_TO_TMDB_LANG[locale] ?? 'en-US';
   const allPeopleData = parseMorePicksQuizData(quizData);
   const params = extractTMDBParams(allPeopleData);
-  const candidates = await fetchMorePicksCandidates({ tmdbApiKey, params, page, excludeIds });
+  const unseenMovies = await fetchMorePicksCandidates({
+    tmdbApiKey,
+    params,
+    page,
+    excludeIds,
+    excludeTitles,
+    constraints: getCandidateConstraints(allPeopleData, locale),
+  });
 
-  if (candidates.length === 0) return [];
+  if (unseenMovies.length === 0) return [];
 
+  // The raw "why" text holds avoids, and an embedding would read "Avoid: horror" as horror.
+  const queryText = combineAllPeopleDataToString(allPeopleData, {
+    excludeKeys: ['favoriteMovieWhy'],
+  });
+  const similarityMap = await computeMorePicksSimilarityMap(queryText, unseenMovies);
+  const candidates = unseenMovies
+    .toSorted((a, b) => (similarityMap.get(b.id) ?? 0) - (similarityMap.get(a.id) ?? 0))
+    .slice(0, MORE_PICKS_PAGE_SIZE);
   await enqueueMorePicksSeedJob(candidates);
-  const queryText = combineAllPeopleDataToString(allPeopleData);
-  const similarityMap = await computeMorePicksSimilarityMap(allPeopleData, candidates);
   return buildMorePicksMovieRows({
     candidates,
     tmdbApiKey,

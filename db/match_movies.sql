@@ -22,6 +22,7 @@ returns table (
   popularity float,
   metadata_quality_score integer,
   metadata_quality_flags jsonb,
+  genre_ids int[],
   similarity float,
   content text
 )
@@ -42,6 +43,12 @@ as $$
     movies.popularity,
     movies.metadata_quality_score,
     movies.metadata_quality_flags,
+    ARRAY(
+      SELECT catalog_genres.tmdb_id
+      FROM movie_genres
+      JOIN catalog_genres ON catalog_genres.id = movie_genres.genre_id
+      WHERE movie_genres.movie_id = movies.id AND catalog_genres.tmdb_id IS NOT NULL
+    ) AS genre_ids,
     1 - (movies.embedding <=> query_embedding) as similarity,
     -- Format content for API consumption
     format(

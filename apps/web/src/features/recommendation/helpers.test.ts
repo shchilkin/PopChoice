@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { getTMDBFallbackDecision } from './helpers';
 
-const strongLocalMovies = [{ similarity: 0.55 }, { similarity: 0.48 }, { similarity: 0.43 }];
+const strongLocalMovies = [0.55, 0.52, 0.48, 0.46, 0.43, 0.41].map((similarity) => ({
+  similarity,
+}));
 
 const weakLocalMovies = [{ similarity: 0.15 }, { similarity: 0.2 }];
 
@@ -19,6 +21,12 @@ describe('recommendation retrieval policy helpers', () => {
       reason: 'local-results-sufficient',
       shouldAttempt: false,
     });
+  });
+
+  it('asks TMDB when good local results cannot fill a whole result', () => {
+    expect(getTMDBFallbackDecision('hybrid-fast', strongLocalMovies.slice(1)).shouldAttempt).toBe(
+      true,
+    );
   });
 
   it('uses TMDB as the primary retrieval path for tmdb-first even when local results are strong', () => {

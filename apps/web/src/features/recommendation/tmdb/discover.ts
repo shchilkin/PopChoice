@@ -1,8 +1,8 @@
 import logger from '@/lib/logger';
 import { recordTMDBProviderError } from '@/lib/metrics';
-import { GENRE_LABEL_TO_TMDB_ID } from '@/lib/tmdb';
 
-import { MAX_TOTAL_MOVIES } from '../config';
+import { TMDB_CANDIDATE_LIMIT } from '../config';
+import { getCandidateConstraints } from '../constraints';
 
 import { getTopTMDBGenreIds } from './genreSelection';
 import { tmdbDiscoverResponseSchema } from './types';
@@ -28,17 +28,6 @@ function getPreferenceText(allPeopleData: PersonFormData[]): string {
 
 function hasAnyPreferenceTerm(text: string, terms: string[]): boolean {
   return terms.some((term) => text.includes(term));
-}
-
-function getWithoutGenreIds(preferenceText: string) {
-  const withoutGenreIds = new Set<number>();
-  if (hasAnyPreferenceTerm(preferenceText, ['avoid: horror', 'avoid horror', 'no horror'])) {
-    withoutGenreIds.add(GENRE_LABEL_TO_TMDB_ID.horror);
-  }
-  if (hasAnyPreferenceTerm(preferenceText, ['avoid: gore', 'avoid gore', 'no gore'])) {
-    withoutGenreIds.add(GENRE_LABEL_TO_TMDB_ID.horror);
-  }
-  return withoutGenreIds;
 }
 
 function getDominantEra(allPeopleData: PersonFormData[]) {
@@ -125,21 +114,20 @@ export function buildTMDBDiscoverQueryShape(
   allPeopleData: PersonFormData[],
 ): TMDBDiscoverQueryShape {
   const preferenceText = getPreferenceText(allPeopleData);
-  const withoutGenreIds = getWithoutGenreIds(preferenceText);
+  const { excludedGenreIds, maxRuntime } = getCandidateConstraints(allPeopleData);
   const dominantEra = getDominantEra(allPeopleData);
   const dominantTone = getDominantTone(allPeopleData);
   const genreIds = getTopTMDBGenreIds(
     allPeopleData.flatMap((person) => person.moodPreference),
-    { withoutGenreIds },
+    { withoutGenreIds: excludedGenreIds },
   );
-  const with_runtime_lte = hasAnyPreferenceTerm(preferenceText, ['long runtime']) ? 125 : undefined;
 
   return {
     genreIds,
-    withoutGenreIds: Array.from(withoutGenreIds),
+    withoutGenreIds: Array.from(excludedGenreIds),
     ...getReleaseDateBounds(dominantEra),
     ...getSortPreferences(preferenceText, dominantTone),
-    with_runtime_lte,
+    with_runtime_lte: maxRuntime,
   };
 }
 
@@ -192,7 +180,7 @@ export async function fetchTMDBDiscoverMovies(
       logger.warn({ zodError: parsedResponse.error }, 'TMDB discover response validation failed');
       return [];
     }
-    return (parsedResponse.data.results ?? []).slice(0, MAX_TOTAL_MOVIES);
+    return (parsedResponse.data.results ?? []).slice(0, TMDB_CANDIDATE_LIMIT);
   } catch (error) {
     if (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError')) {
       recordTMDBProviderError('movie_discover', 'timeout');

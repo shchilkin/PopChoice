@@ -150,7 +150,7 @@ The current code now has a first policy module, persisted `experienceMode`, and 
 
 - Curated showcase -> `curated-showcase`.
 - Fast Pick solo -> `hybrid-fast`.
-- Normal Match and Taste Swipe solo -> `tmdb-first`.
+- Normal Match and Taste Swipe solo -> `hybrid-fast`: the catalog first, TMDB when it cannot fill a result. `tmdb-first` stays available in the policy for [#610](https://github.com/shchilkin/PopChoice/issues/610).
 - Duo and Group -> `compromise-hybrid`, regardless of fast/normal entry point.
 - Signed-in solo Fast Pick with existing memory can temporarily use `memory-aware-local` until TMDB-first memory reranking is implemented.
 

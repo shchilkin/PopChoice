@@ -42,7 +42,7 @@ import {
   claimMorePicksSlot,
   createRecommendation,
   deleteUserMovieMemory,
-  getRecommendationTMDBExcludeIds,
+  getRecommendationShownMovies,
   getRecommendationWithMovies,
   getMovieMemoryCandidateStatsForUser,
   getUserMovieMemorySummaries,
@@ -943,10 +943,10 @@ describe('claimMorePicksSlot', () => {
 });
 
 // ---------------------------------------------------------------------------
-// getRecommendationTMDBExcludeIds
+// getRecommendationShownMovies
 // ---------------------------------------------------------------------------
 
-describe('getRecommendationTMDBExcludeIds', () => {
+describe('getRecommendationShownMovies', () => {
   beforeEach(() => {
     vi.stubEnv('DATABASE_URL', 'postgres://localhost/test');
     mockQuery.mockReset();
@@ -956,20 +956,23 @@ describe('getRecommendationTMDBExcludeIds', () => {
     vi.unstubAllEnvs();
   });
 
-  it('returns TMDB ids in negative excludeId form', async () => {
+  it('returns shown ids in negative form and titles for unmatched catalog films', async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ tmdb_id: 321 }, { tmdb_id: 654 }],
+      rows: [
+        { tmdb_id: 321, title: 'Heat' },
+        { tmdb_id: null, title: 'Casablanca' },
+      ],
     });
 
-    const result = await getRecommendationTMDBExcludeIds('rec-uuid');
+    const result = await getRecommendationShownMovies('rec-uuid');
 
-    expect(result).toEqual([-321, -654]);
+    expect(result).toEqual({ excludeIds: [-321], excludeTitles: ['Heat', 'Casablanca'] });
   });
 
   it('passes the recommendation id to the lookup query', async () => {
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
-    await getRecommendationTMDBExcludeIds('rec-uuid');
+    await getRecommendationShownMovies('rec-uuid');
 
     expect(mockQuery).toHaveBeenCalledOnce();
     const [sql, params] = mockQuery.mock.calls[0] as [string, unknown[]];

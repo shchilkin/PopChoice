@@ -5,13 +5,13 @@ import {
   getPosterUrl,
 } from '@/features/catalogMaintenance/tmdb';
 import { LOCALE_TO_TMDB_LANG } from '@/lib/locale';
+import logger from '@/lib/logger';
 import { parseTMDBReleaseYear } from '@/lib/tmdb';
 
 import type { EnhancedMovieMatch } from '../types';
 import type { TMDBMovieDetails } from '@/features/catalogMaintenance/tmdb';
 import type { Locale } from '@/lib/locale';
 
-const MAX_TMDB_DETAILS_ENRICHMENT = 8;
 const MAX_METADATA_QUALITY_SIMILARITY_BOOST = 0.03;
 
 export async function enrichTMDBMatchesWithDetails(
@@ -19,9 +19,7 @@ export async function enrichTMDBMatchesWithDetails(
   tmdbApiKey: string,
   locale: Locale,
 ): Promise<EnhancedMovieMatch[]> {
-  const tmdbMatches = matches
-    .filter((movie) => movie.tmdbId && movie.id < 0)
-    .slice(0, MAX_TMDB_DETAILS_ENRICHMENT);
+  const tmdbMatches = matches.filter((movie) => movie.tmdbId && movie.id < 0);
   if (tmdbMatches.length === 0) return matches;
 
   const language = LOCALE_TO_TMDB_LANG[locale] ?? 'en-US';
@@ -40,7 +38,13 @@ async function fetchTMDBDetailsById(
     tmdbMatches.map(async (movie) => {
       const tmdbId = movie.tmdbId;
       if (!tmdbId) return null;
-      const details = await fetchMovieDetails(tmdbApiKey, tmdbId, language);
+      // A rate limit on one film should not lose the whole recommendation.
+      const details = await fetchMovieDetails(tmdbApiKey, tmdbId, language).catch(
+        (err: unknown) => {
+          logger.warn({ err, tmdbId }, 'TMDB details unavailable; keeping discover metadata');
+          return null;
+        },
+      );
       return details ? ([tmdbId, details] as const) : null;
     }),
   );

@@ -8,7 +8,7 @@ import { MODELS } from '@/lib/models';
 import { OPENAI_TIMEOUTS_MS, openAIRequestOptions } from '@/lib/openaiTimeout';
 
 import { getLocalCandidateSource } from './candidateSources';
-import { LOCAL_VECTOR_MATCH_THRESHOLD, MAX_TOTAL_MOVIES } from './config';
+import { LOCAL_CANDIDATE_LIMIT, LOCAL_VECTOR_MATCH_THRESHOLD } from './config';
 import { combineAllPeopleDataToString } from './embedding';
 import { recommendationResponseJsonSchema, recommendationResponseSchema } from './types';
 
@@ -70,6 +70,7 @@ type LocalMatchRow = EnhancedMovieMatch & {
   popularity?: number | null;
   metadata_quality_score?: number | null;
   metadata_quality_flags?: unknown;
+  genre_ids?: number[] | null;
 };
 
 function normalizeMetadataQualityFlags(flags: unknown): string[] | undefined {
@@ -108,7 +109,7 @@ async function findNearestMatch(embedding: number[]): Promise<EnhancedMovieMatch
   const { error, data } = await db.rpc('match_movies', {
     query_embedding: embedding,
     match_threshold: LOCAL_VECTOR_MATCH_THRESHOLD,
-    match_count: MAX_TOTAL_MOVIES,
+    match_count: LOCAL_CANDIDATE_LIMIT,
   });
 
   if (error) {
@@ -129,6 +130,7 @@ async function findNearestMatch(embedding: number[]): Promise<EnhancedMovieMatch
 function toEnhancedLocalMatch(movie: LocalMatchRow): EnhancedMovieMatch {
   return {
     ...movie,
+    genreIds: movie.genre_ids ?? undefined,
     metadataQualityFlags: getLocalMetadataQualityFlags(movie),
     metadataQualityScore: getLocalMetadataQualityScore(movie),
     originalLanguage: getLocalOriginalLanguage(movie),
@@ -177,6 +179,9 @@ export async function getSimilarMovies(embedding: number[]): Promise<EnhancedMov
     const similarMovies = await findNearestMatch(embedding);
     const result = similarMovies ?? [];
     logger.info({ count: result.length }, 'Local similar movies found');
+    if (result.some((movie) => movie.genreIds === undefined)) {
+      logger.warn('match_movies() has no genre_ids; horror and gore avoids are not applied');
+    }
     return result;
   } catch (error) {
     logger.warn({ err: error }, 'Failed to search for similar movies in local DB');

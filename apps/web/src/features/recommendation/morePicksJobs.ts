@@ -1,6 +1,6 @@
 import {
   claimMorePicksRequest,
-  getMorePicksExcludeIds,
+  getShownMovies,
   loadRecommendationQuizData,
   markMorePicksStatus,
   storeMorePicks,
@@ -41,9 +41,10 @@ export async function processMorePicksRecommendation(params: {
           throw new Error('Quiz data not found for recommendation');
         }
 
-        const excludeIds = await getMorePicksExcludeIds(recommendationId);
+        const { excludeIds, excludeTitles } = await getShownMovies(recommendationId);
         setActiveTraceAttributes({ 'recommendation.stage': 'more-picks-search' });
-        const movies = await runMorePicksPipeline(quizData, excludeIds, 2, locale);
+        // Shown films are excluded, so page 1 is safe and may never have been fetched.
+        const movies = await runMorePicksPipeline(quizData, excludeIds, 1, locale, excludeTitles);
 
         await storeMorePicks(recommendationId, movies);
         await markMorePicksStatus(recommendationId, 'completed');

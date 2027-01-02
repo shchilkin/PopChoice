@@ -263,6 +263,34 @@ Use three eval levels when changing AI-related code:
 2. A real-data eval for changes that affect catalog retrieval, schema, seeding/backfill, or candidate availability. This runs against a seeded database through `npm run eval:recommendations:real-data` or the scheduled/manual GitHub workflow; it is not a default per-PR hard gate.
 3. `npm run eval:recommendations -- --live` only when intentionally checking live model/provider behavior before larger recommendation changes. Live runs can spend API credits and depend on provider availability, so agents should call out whether they ran it or why they did not.
 
+### Candidate selection scenarios
+
+`pipeline.integration.test.ts` runs 12 quiz scenarios through the real recommendation pipeline and real pgvector. OpenAI and TMDB are replaced with deterministic fakes, so it checks which films reach the result, not the quality of real embeddings. Each run creates and drops its own database.
+
+```bash
+npm run test:e2e:setup
+npm run test:integration
+npm run test:e2e:down
+```
+
+Set `SCENARIO_REPORT=/path/report.json` to save the films shown per scenario and compare two versions of the code. Results when joint ranking replaced filling free slots in TMDB order:
+
+| Scenario                                          | On topic before | On topic after | Broken avoids before | Broken avoids after |
+| ------------------------------------------------- | --------------- | -------------- | -------------------- | ------------------- |
+| solo, Normal: thriller, catalog is strong         | 6/6             | 6/6            | 0                    | 0                   |
+| solo, Normal: drama, catalog is strong            | 6/6             | 6/6            | 0                    | 0                   |
+| solo, Normal: thriller without horror             | 5/6             | 6/6            | 2                    | 0                   |
+| solo, Normal: animation, catalog has none         | 5/6             | 5/6            | 0                    | 0                   |
+| solo, Normal: documentary, catalog has none       | 3/3             | 3/3            | 0                    | 0                   |
+| solo, Fast: funny                                 | 1/6             | 6/6            | 0                    | 0                   |
+| solo, Fast: cozy, no subtitles or horror          | 1/6             | 6/6            | 3                    | 0                   |
+| solo, Fast: gripping, nothing long                | 6/6             | 6/6            | 1                    | 0                   |
+| solo, Fast: emotional, nothing long, no subtitles | 6/6             | 4/4            | 3                    | 0                   |
+| solo, Fast: weird                                 | 1/6             | 5/6            | 0                    | 0                   |
+| duo, Fast: gripping + gripping, one avoids gore   | 6/6             | 5/5            | 2                    | 0                   |
+| group, Fast: funny + cozy + funny, nothing long   | 6/6             | 6/6            | 0                    | 0                   |
+| **Total**                                         | **52/69**       | **64/66**      | **11**               | **0**               |
+
 ## Project Structure
 
 ```text

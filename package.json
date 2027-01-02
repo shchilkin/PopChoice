@@ -65,6 +65,7 @@
     "test:e2e:down": "node scripts/e2e/teardown-db.mjs",
     "test:e2e:run": "playwright test --config apps/web/playwright.e2e.config.ts",
     "test:e2e:setup": "node scripts/e2e/setup-db.mjs",
+    "test:integration": "npm run test:integration --workspace=apps/web",
     "test:server": "npm run test:server --workspace=apps/web",
     "test:services": "npm run test --workspace=packages/shared && turbo run test --filter=./services/*",
     "test:storybook": "npm run test:storybook --workspace=apps/web",
