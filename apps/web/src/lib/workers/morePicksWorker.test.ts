@@ -87,7 +87,14 @@ import { createMorePicksWorker } from './morePicksWorker';
 // Helpers
 // ---------------------------------------------------------------------------
 
-function makeJob(overrides: Partial<{ id: string; data: object; attemptsMade: number }> = {}) {
+function makeJob(
+  overrides: Partial<{
+    id: string;
+    data: object;
+    attemptsMade: number;
+    opts: { attempts: number };
+  }> = {},
+) {
   return {
     id: 'job-1',
     attemptsMade: 0,
@@ -173,6 +180,27 @@ describe('createMorePicksWorker', () => {
     expect(capturedProcessor.current).not.toBeNull();
     await expect(capturedProcessor.current!(makeJob())).rejects.toThrow('TMDB unreachable');
 
+    expect(mockMarkMorePicksStatus).toHaveBeenCalledWith('rec-uuid', 'failed', 'TMDB unreachable');
+  });
+
+  it('keeps the slot claimed when BullMQ will retry the failed attempt', async () => {
+    mockLoadRecommendationQuizData.mockResolvedValue({});
+    mockGetMorePicksExcludeIds.mockResolvedValue([]);
+    mockRunMorePicksPipeline.mockRejectedValue(new Error('TMDB unreachable'));
+    mockMarkMorePicksStatus.mockResolvedValue(undefined);
+
+    createMorePicksWorker();
+    const run = (attemptsMade: number) =>
+      capturedProcessor.current!(makeJob({ attemptsMade, opts: { attempts: 2 } }));
+
+    await expect(run(0)).rejects.toThrow('TMDB unreachable');
+    expect(mockMarkMorePicksStatus).not.toHaveBeenCalledWith(
+      'rec-uuid',
+      'failed',
+      expect.anything(),
+    );
+
+    await expect(run(1)).rejects.toThrow('TMDB unreachable');
     expect(mockMarkMorePicksStatus).toHaveBeenCalledWith('rec-uuid', 'failed', 'TMDB unreachable');
   });
 
