@@ -193,7 +193,7 @@ If you are using the repo's local setup flow, run `npm run copy:env` after chang
 Run background workers in a separate terminal:
 
 ```bash
-npm run start:workers --workspace=apps/web
+npm run dev:workers
 ```
 
 Optional queue monitoring dashboard:
@@ -251,7 +251,7 @@ You can run a fully-configured local PostgreSQL instance with pgvector using Doc
 
    ```bash
    # terminal 1
-   npm run start:workers --workspace=apps/web
+   npm run dev:workers
 
    # terminal 2, repo root
    npm run dev:backoffice
@@ -268,7 +268,7 @@ You can run a fully-configured local PostgreSQL instance with pgvector using Doc
    npm run dev
 
    # terminal 2, repo root
-   npm run start:workers --workspace=apps/web
+   npm run dev:workers
    ```
 
    For the async recommendation flow, keep the workers running while you use the app.

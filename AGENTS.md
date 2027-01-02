@@ -26,8 +26,7 @@ npm run dev
 Run workers separately when testing the async recommendation flow:
 
 ```bash
-cd apps/web
-npm run start:workers
+npm run dev:workers
 ```
 
 Use Backoffice `Catalog seed` to enqueue curated movie seeding when you need

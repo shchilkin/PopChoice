@@ -63,7 +63,7 @@ For docs ownership, navigation, and issue hygiene, use **[Documentation Governan
 
 Workspace-local scripts used during app development:
 
-- `npm run start:workers --workspace=apps/web` - Start BullMQ workers for async recommendations
+- `npm run dev:workers` - Start BullMQ workers for async recommendations
 - `npm run bull-board` - Open the BullMQ dashboard locally
   (`OPERATOR_AUTH_USERNAME` and `OPERATOR_AUTH_PASSWORD` enable the same login
   used in production)
@@ -83,7 +83,7 @@ The project includes scripts to help you set up and manage your movie recommenda
 
 1. **Start the DB** - Run `npm run setup:local-db` to spin up PostgreSQL + Redis and initialize credentials
 2. **Sync env files** - Run `npm run copy:env` so the web app and services use the updated root `.env`
-3. **Run the app and workers** - Start `npm run dev` from the repo root and `npm run start:workers --workspace=apps/web` in a second terminal
+3. **Run the app and workers** - Start `npm run dev` from the repo root and `npm run dev:workers` in a second terminal
 4. **Seed the DB** - Start `npm run dev:backoffice`, open the Catalog seed page, and trigger the curated seed job
 5. **Reset** - Run `npm run cleanup:local-db` to wipe everything, then repeat from step 1
 
@@ -126,7 +126,7 @@ Then run the app in separate terminals:
 npm run dev
 
 # terminal 2
-npm run start:workers --workspace=apps/web
+npm run dev:workers
 
 # optional terminal 3
 npm run bull-board

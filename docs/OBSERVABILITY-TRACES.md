@@ -32,7 +32,7 @@ npm run dev --workspace=apps/web
 TRACING_ENABLED=1 \
 OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://127.0.0.1:4318/v1/traces \
 TRACING_SAMPLE_RATE=1 \
-npm run start:workers --workspace=apps/web
+npm run dev:workers
 ```
 
 Open Grafana at <http://127.0.0.1:3001>, choose the Tempo datasource, and

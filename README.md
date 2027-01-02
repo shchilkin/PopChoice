@@ -43,9 +43,9 @@ npm run setup:local-db      # spin up local PostgreSQL + Redis via Docker
 npm run copy:env            # copy root .env into apps/services workspaces
 npm run dev                 # start the dev server at http://localhost:3000
 # in a second terminal:
-npm run start:workers --workspace=apps/web
+npm run dev:workers
 # in a third terminal:
-npm run dev:backoffice      # open Catalog seed and trigger the curated seed
+npm run dev:backoffice      # open http://localhost:3004, then Catalog seed, and trigger the curated seed
 ```
 
 For a step-by-step walkthrough, see **[💻 Local Development Setup](#-local-development-setup)** below.
@@ -114,8 +114,8 @@ This copies the root `.env` into the workspaces that run locally, including:
 
 ### Step 5 — Seed the database
 
-Run the web app, workers, and Backoffice in separate terminals, then open the
-Backoffice `Catalog seed` page and click `Trigger movie seed`.
+Start the web app, workers, and Backoffice as shown in Step 6, then open the
+Backoffice `Catalog seed` page at [http://localhost:3004](http://localhost:3004) and click `Trigger movie seed`.
 
 Backoffice enqueues a BullMQ job, and the `apps/web` workers read the curated
 movie list from `apps/web/data/movies.txt`, generate OpenAI embeddings, and
@@ -132,7 +132,7 @@ Run the web app and the BullMQ workers in separate terminals:
 npm run dev
 
 # terminal 2, repo root
-npm run start:workers --workspace=apps/web
+npm run dev:workers
 
 # terminal 3, repo root
 npm run dev:backoffice
@@ -251,7 +251,7 @@ Coolify Docker Image application and is intentionally not part of
 | Problem                             | Solution                                                |
 | ----------------------------------- | ------------------------------------------------------- |
 | `DATABASE_URL is not set`           | Run `npm run setup:local-db`, then `npm run copy:env`   |
-| Recommendations stay pending        | Run `npm run start:workers --workspace=apps/web`        |
+| Recommendations stay pending        | Run `npm run dev:workers`                               |
 | App or workers use stale env values | Re-run `npm run copy:env` after editing the root `.env` |
 | Docker container not starting       | Ensure Docker Desktop is running                        |
 | OpenAI errors when seeding          | Verify `OPENAI_API_KEY` is correct in `.env`            |
@@ -343,7 +343,7 @@ npm run build:backoffice            # Build the backoffice app
 npm run build:storybook             # Build static Storybook
 npm run check:backoffice            # Shared build + backoffice structure/type/test checks
 npm run start --workspace=apps/web  # Start production server (apps/web)
-npm run start:workers --workspace=apps/web # Start BullMQ workers
+npm run dev:workers                 # Start BullMQ workers
 npm run bull-board                  # Launch BullMQ dashboard (apps/bull-board)
 
 # Testing
