@@ -70,7 +70,7 @@ test('about page leads with product value before the builder story', async ({ pa
   await expect(page.getByRole('link', { name: 'Find My Movie' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'What it does' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Reads the room' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Respects hard avoids' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Listens to your limits' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Learns with feedback' })).toBeVisible();
 
   const productIntro = page.getByText('PopChoice helps solo watchers');

@@ -9,34 +9,16 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 // 8 cols × 5 rows = 40 cells on desktop (5 rows covers tall viewports after scale).
 // Mobile uses 5 columns so 40 cells = 8 rows — more than enough coverage.
 const CELL_COUNT = 40;
+const DESKTOP_GRID_POSE = { rotate: -4, scale: 1.15 };
+const MOBILE_GRID_POSE = { rotate: 0, scale: 1 };
 
 interface PosterBackgroundProps {
   /** Pre-fetched poster URLs for SSR hydration (optional). */
   posters?: string[];
 }
 
-/**
- * Full-viewport movie poster grid for the hero section background.
- *
- * Two absolutely-positioned layers:
- *  1. Grid layer   — animated (y drift + cursor-driven 3D tilt), no CSS filter (Safari GPU fix).
- *  2. Blur layer   — static backdrop-filter sibling; blurs/dims the grid at
- *                    compositing time so Safari never re-rasterises per frame.
- * HeroSection adds the theme-aware overlay above both.
- *
- * Cursor tilt: normalised mouse position drives rotateX/rotateY via spring-smoothed
- * motion values. Defaults to 0.5 (no tilt) — mobile and reduced-motion users never
- * see a tilt since the listener is never attached.
- */
-export function PosterBackground({ posters: initialPosters }: PosterBackgroundProps) {
-  const posters = useHeroPosters(initialPosters);
-  const isMobile = useIsMobile();
-  const reducedMotion = useReducedMotion();
-  // Treat null (pre-measurement) as desktop to avoid rotation flash on mobile
-  const mobile = isMobile === true;
-
-  const cells = Array.from({ length: CELL_COUNT }, (_, i) => posters[i % posters.length]);
-
+/** Cursor-driven 3D tilt in degrees. Stays at zero while disabled. */
+function useCursorTilt(enabled: boolean) {
   // Normalised cursor position: 0 = left/top, 1 = right/bottom, 0.5 = center (no tilt)
   const cursorX = useMotionValue(0.5);
   const cursorY = useMotionValue(0.5);
@@ -59,10 +41,56 @@ export function PosterBackground({ posters: initialPosters }: PosterBackgroundPr
   );
 
   useEffect(() => {
-    if (mobile || reducedMotion) return;
+    if (!enabled) return;
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, [mobile, reducedMotion, handleMouseMove]);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      cursorX.set(0.5);
+      cursorY.set(0.5);
+    };
+  }, [enabled, handleMouseMove, cursorX, cursorY]);
+
+  return { rotateX, rotateY };
+}
+
+/** Keyed by src in the grid, so a poster swap remounts the image and fades in again. */
+function PosterImage({ src }: { src: string }) {
+  return (
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      className="w-full h-full object-cover opacity-0 transition-opacity duration-700"
+      onLoad={(e) => {
+        (e.currentTarget as HTMLImageElement).style.opacity = '1';
+      }}
+    />
+  );
+}
+
+/**
+ * Full-viewport movie poster grid for the hero section background.
+ *
+ * Two absolutely-positioned layers:
+ *  1. Grid layer   — animated (y drift + cursor-driven 3D tilt), no CSS filter (Safari GPU fix).
+ *  2. Blur layer   — static backdrop-filter sibling; blurs/dims the grid at
+ *                    compositing time so Safari never re-rasterises per frame.
+ * HeroSection adds the theme-aware overlay above both.
+ *
+ * Cursor tilt: normalised mouse position drives rotateX/rotateY via spring-smoothed
+ * motion values. Defaults to 0.5 (no tilt) — mobile and reduced-motion users never
+ * see a tilt since the listener is never attached.
+ */
+export function PosterBackground({ posters: initialPosters }: PosterBackgroundProps) {
+  const posters = useHeroPosters(initialPosters);
+  // Null (pre-measurement) counts as desktop to avoid a rotation flash on mobile
+  const mobile = useIsMobile() === true;
+  const reducedMotion = useReducedMotion();
+
+  const cells = Array.from({ length: CELL_COUNT }, (_, i) => posters[i % posters.length]);
+
+  const { rotateX, rotateY } = useCursorTilt(!mobile && !reducedMotion);
 
   return (
     <>
@@ -78,10 +106,9 @@ export function PosterBackground({ posters: initialPosters }: PosterBackgroundPr
         <motion.div
           className="grid w-full grid-cols-5 gap-1.5 sm:grid-cols-8 sm:gap-2"
           style={{
-            rotate: mobile ? 0 : -4,
-            scale: mobile ? 1 : 1.15,
-            rotateX: reducedMotion || mobile ? 0 : rotateX,
-            rotateY: reducedMotion || mobile ? 0 : rotateY,
+            ...(mobile ? MOBILE_GRID_POSE : DESKTOP_GRID_POSE),
+            rotateX,
+            rotateY,
             willChange: 'transform',
           }}
           animate={reducedMotion ? undefined : { y: -20 }}
@@ -94,19 +121,7 @@ export function PosterBackground({ posters: initialPosters }: PosterBackgroundPr
         >
           {cells.map((src, i) => (
             <div key={i} className="aspect-2/3 overflow-hidden rounded-md">
-              <img
-                // key change on src remounts the element, resetting opacity-0
-                // so the SVG→real-poster swap fades in rather than snapping.
-                key={src}
-                src={src}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className="w-full h-full object-cover opacity-0 transition-opacity duration-700"
-                onLoad={(e) => {
-                  (e.currentTarget as HTMLImageElement).style.opacity = '1';
-                }}
-              />
+              <PosterImage key={src} src={src} />
             </div>
           ))}
         </motion.div>

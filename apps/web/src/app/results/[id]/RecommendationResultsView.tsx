@@ -328,6 +328,143 @@ function ResultsActions({
   );
 }
 
+function useSuggestionCarousel(movies: MovieRecommendation[]) {
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(true);
+
+  const scrollCarousel = useCallback((direction: 'left' | 'right') => {
+    if (!carouselRef.current) return;
+    carouselRef.current.scrollBy({
+      left: direction === 'left' ? -240 : 240,
+      behavior: 'smooth',
+    });
+  }, []);
+
+  const handleScroll = useCallback(() => {
+    if (!carouselRef.current) return;
+    const { scrollLeft, scrollWidth, clientWidth } = carouselRef.current;
+    setCanScrollLeft(scrollLeft > 8);
+    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 8);
+  }, []);
+
+  useEffect(() => {
+    if (movies.length === 0) return;
+    const frame = requestAnimationFrame(handleScroll);
+    window.addEventListener('resize', handleScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', handleScroll);
+    };
+  }, [movies, handleScroll]);
+
+  return { canScrollLeft, canScrollRight, carouselRef, handleScroll, scrollCarousel };
+}
+
+function useMorePicks({
+  morePicksStatus,
+  onMorePicksRequested,
+  recommendationSlug,
+}: {
+  morePicksStatus?: string | null;
+  onMorePicksRequested?: () => Promise<unknown>;
+  recommendationSlug?: string;
+}) {
+  const [isFetchingMore, setIsFetchingMore] = useState(false);
+  const [noMorePicks, setNoMorePicks] = useState(false);
+
+  const handleMorePicks = useCallback(async () => {
+    const slug = getMorePicksSlug(isFetchingMore, recommendationSlug);
+    if (!slug) return;
+    setIsFetchingMore(true);
+    await requestAndApplyMorePicks({
+      onMorePicksRequested,
+      recommendationSlug: slug,
+      setNoMorePicks,
+    }).finally(() => setIsFetchingMore(false));
+  }, [isFetchingMore, recommendationSlug, onMorePicksRequested]);
+
+  const requestFollowUpPicks = async (slug: string) => {
+    setIsFetchingMore(true);
+    const result = await requestMorePicks(slug)
+      .catch((): MorePicksResult => 'ignored')
+      .finally(() => setIsFetchingMore(false));
+    await applyMorePicksResult({ onMorePicksRequested, result, setNoMorePicks });
+    return result;
+  };
+
+  const canRequestFollowUp = canRequestResultFollowUp({
+    isFetchingMore,
+    morePicksStatus,
+    noMorePicks,
+  });
+
+  return { canRequestFollowUp, handleMorePicks, isFetchingMore, noMorePicks, requestFollowUpPicks };
+}
+
+function useResultFeedback({
+  canRequestFollowUp,
+  recommendationSlug,
+  requestFollowUpPicks,
+  viewerCanRate,
+}: {
+  canRequestFollowUp: boolean;
+  recommendationSlug?: string;
+  requestFollowUpPicks: (slug: string) => Promise<MorePicksResult>;
+  viewerCanRate: boolean;
+}) {
+  const [feedbackState, setFeedbackState] = useState<FeedbackState>('idle');
+  const [followUpState, setFollowUpState] = useState<FeedbackFollowUpState>('idle');
+  const [activeFollowUp, setActiveFollowUp] = useState<FeedbackFollowUpKind | null>(null);
+  const [selectedFeedback, setSelectedFeedback] = useState<FeedbackKind | null>(null);
+
+  const handleFeedback = async (kind: FeedbackKind) => {
+    const slug = getFeedbackSubmissionSlug({ feedbackState, recommendationSlug, viewerCanRate });
+    if (!slug) return;
+    setSelectedFeedback(kind);
+    setFeedbackState('saving');
+
+    const didSave = await submitRecommendationFeedback({ kind, recommendationSlug: slug });
+    setFeedbackState(getFeedbackResultState(didSave));
+  };
+
+  const handleFeedbackFollowUp = async (kind: FeedbackFollowUpKind) => {
+    const slug = getFeedbackSubmissionSlug({ feedbackState, recommendationSlug, viewerCanRate });
+    if (!slug) return;
+    if (!canRequestFollowUp) return;
+
+    const feedbackKind = getFeedbackKindForFollowUp(kind);
+    setSelectedFeedback(feedbackKind);
+    setActiveFollowUp(kind);
+    setFeedbackState('saving');
+    setFollowUpState('requesting');
+
+    const didSave = await submitRecommendationFeedback({
+      kind: feedbackKind,
+      recommendationSlug: slug,
+    });
+    setFeedbackState(getFeedbackResultState(didSave));
+    if (!didSave) {
+      setFollowUpState('idle');
+      setActiveFollowUp(null);
+      return;
+    }
+
+    const result = await requestFollowUpPicks(slug);
+    setFollowUpState(getFollowUpStateFromMorePicksResult(result));
+    setActiveFollowUp(null);
+  };
+
+  return {
+    activeFollowUp,
+    feedbackState,
+    followUpState,
+    handleFeedback,
+    handleFeedbackFollowUp,
+    selectedFeedback,
+  };
+}
+
 export function RecommendationResultsView({
   movies,
   usedBroaderSearch,
@@ -359,17 +496,25 @@ export function RecommendationResultsView({
 }) {
   const { t, locale } = useLanguage();
   const [activeSuggestion, setActiveSuggestion] = useState<number | null>(null);
-  const [isFetchingMore, setIsFetchingMore] = useState(false);
-  const [noMorePicks, setNoMorePicks] = useState(false);
   const [shareState, setShareState] = useState<ShareState>('idle');
-  const [feedbackState, setFeedbackState] = useState<FeedbackState>('idle');
-  const [followUpState, setFollowUpState] = useState<FeedbackFollowUpState>('idle');
-  const [activeFollowUp, setActiveFollowUp] = useState<FeedbackFollowUpKind | null>(null);
-  const [selectedFeedback, setSelectedFeedback] = useState<FeedbackKind | null>(null);
-  const carouselRef = useRef<HTMLDivElement>(null);
   const tmdbCarouselRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
+  const { canRequestFollowUp, handleMorePicks, isFetchingMore, noMorePicks, requestFollowUpPicks } =
+    useMorePicks({ morePicksStatus, onMorePicksRequested, recommendationSlug });
+  const {
+    activeFollowUp,
+    feedbackState,
+    followUpState,
+    handleFeedback,
+    handleFeedbackFollowUp,
+    selectedFeedback,
+  } = useResultFeedback({
+    canRequestFollowUp,
+    recommendationSlug,
+    requestFollowUpPicks,
+    viewerCanRate,
+  });
+  const { canScrollLeft, canScrollRight, carouselRef, handleScroll, scrollCarousel } =
+    useSuggestionCarousel(movies);
 
   const mainMovie = movies.find((movie) => movie.isMainRecommendation) || movies[0];
   const isDuoResult = peopleCount === 2;
@@ -378,45 +523,9 @@ export function RecommendationResultsView({
   const localOtherMovies = otherMovies.filter((movie) => !movie.fromTMDB);
   const tmdbOtherMovies = otherMovies.filter((movie) => movie.fromTMDB);
 
-  const scrollCarousel = useCallback((direction: 'left' | 'right') => {
-    if (!carouselRef.current) return;
-    carouselRef.current.scrollBy({
-      left: direction === 'left' ? -240 : 240,
-      behavior: 'smooth',
-    });
-  }, []);
-
-  const handleScroll = useCallback(() => {
-    if (!carouselRef.current) return;
-    const { scrollLeft, scrollWidth, clientWidth } = carouselRef.current;
-    setCanScrollLeft(scrollLeft > 8);
-    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 8);
-  }, []);
-
-  useEffect(() => {
-    if (movies.length === 0) return;
-    const frame = requestAnimationFrame(handleScroll);
-    window.addEventListener('resize', handleScroll);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('resize', handleScroll);
-    };
-  }, [movies, handleScroll]);
-
   const toggleSuggestion = useCallback((id: number) => {
     setActiveSuggestion((current) => (current === id ? null : id));
   }, []);
-
-  const handleMorePicks = useCallback(async () => {
-    const slug = getMorePicksSlug(isFetchingMore, recommendationSlug);
-    if (!slug) return;
-    setIsFetchingMore(true);
-    await requestAndApplyMorePicks({
-      onMorePicksRequested,
-      recommendationSlug: slug,
-      setNoMorePicks,
-    }).finally(() => setIsFetchingMore(false));
-  }, [isFetchingMore, recommendationSlug, onMorePicksRequested]);
 
   if (!mainMovie) return null;
 
@@ -439,47 +548,6 @@ export function RecommendationResultsView({
     if (!didShare) return;
     setShareState('copied');
     window.setTimeout(() => setShareState('idle'), 2200);
-  };
-
-  const handleFeedback = async (kind: FeedbackKind) => {
-    const slug = getFeedbackSubmissionSlug({ feedbackState, recommendationSlug, viewerCanRate });
-    if (!slug) return;
-    setSelectedFeedback(kind);
-    setFeedbackState('saving');
-
-    const didSave = await submitRecommendationFeedback({ kind, recommendationSlug: slug });
-    setFeedbackState(getFeedbackResultState(didSave));
-  };
-
-  const handleFeedbackFollowUp = async (kind: FeedbackFollowUpKind) => {
-    const slug = getFeedbackSubmissionSlug({ feedbackState, recommendationSlug, viewerCanRate });
-    if (!slug) return;
-    if (!canRequestResultFollowUp({ isFetchingMore, morePicksStatus, noMorePicks })) return;
-
-    const feedbackKind = getFeedbackKindForFollowUp(kind);
-    setSelectedFeedback(feedbackKind);
-    setActiveFollowUp(kind);
-    setFeedbackState('saving');
-    setFollowUpState('requesting');
-
-    const didSave = await submitRecommendationFeedback({
-      kind: feedbackKind,
-      recommendationSlug: slug,
-    });
-    setFeedbackState(getFeedbackResultState(didSave));
-    if (!didSave) {
-      setFollowUpState('idle');
-      setActiveFollowUp(null);
-      return;
-    }
-
-    setIsFetchingMore(true);
-    const result = await requestMorePicks(slug)
-      .catch((): MorePicksResult => 'ignored')
-      .finally(() => setIsFetchingMore(false));
-    await applyMorePicksResult({ onMorePicksRequested, result, setNoMorePicks });
-    setFollowUpState(getFollowUpStateFromMorePicksResult(result));
-    setActiveFollowUp(null);
   };
 
   return (
@@ -517,11 +585,7 @@ export function RecommendationResultsView({
 
       <RecommendationFeedbackPanel
         activeFollowUp={activeFollowUp}
-        canRequestFollowUp={canRequestResultFollowUp({
-          isFetchingMore,
-          morePicksStatus,
-          noMorePicks,
-        })}
+        canRequestFollowUp={canRequestFollowUp}
         feedbackState={feedbackState}
         followUpState={followUpState}
         isSharedResult={isSharedResult}

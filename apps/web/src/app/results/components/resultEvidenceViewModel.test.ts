@@ -54,7 +54,7 @@ describe('buildResultEvidenceViewModel', () => {
         },
         {
           label: en.results.evidenceRuntimeLabel,
-          value: '116 min, kept easy to start',
+          value: '116 min',
         },
         {
           label: en.results.evidenceSourceLabel,
@@ -83,7 +83,7 @@ describe('buildResultEvidenceViewModel', () => {
     });
     expect(view.consideredSignals).toContainEqual({
       label: en.results.evidenceRuntimeLabel,
-      value: '141 min, checked against the rest of the match',
+      value: '141 min',
     });
   });
 });

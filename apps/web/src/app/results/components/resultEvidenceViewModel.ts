@@ -127,12 +127,10 @@ function getRuntimeSignal(
   copy: ResultsCopy,
 ): ResultEvidenceItem | null {
   if (!movie.duration || movie.duration <= 0) return null;
-  const value =
-    movie.duration <= 125 ? copy.evidenceRuntimeShortValue : copy.evidenceRuntimeCheckedValue;
 
   return {
     label: copy.evidenceRuntimeLabel,
-    value: value.replace('{minutes}', String(movie.duration)),
+    value: copy.evidenceRuntimeValue.replace('{minutes}', String(movie.duration)),
   };
 }
 
@@ -160,11 +158,6 @@ function buildConsideredSignals({
   if (runtimeSignal) consideredSignals.push(runtimeSignal);
 
   addSignal(consideredSignals, copy.evidenceRatingLabel, movie.age_rating);
-
-  consideredSignals.push({
-    label: copy.evidenceRepeatLabel,
-    value: copy.evidenceRepeatValue,
-  });
 
   consideredSignals.push({
     label: copy.evidenceSourceLabel,

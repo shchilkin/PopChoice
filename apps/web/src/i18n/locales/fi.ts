@@ -54,20 +54,20 @@ export const fi: Translations = {
     subheadline: 'Tunnelma, rajat, muisti ja elokuvatieto tekevät työn ennen kuin näet tuloksen.',
     aiPowered: {
       title: 'Tunnelma ja rajat',
-      desc: 'Kerro millainen illan pitäisi olla ja mitä vältetään: kauhu, hitaus, pitkät kestot, tekstitykset tai liian tutut valinnat.',
+      desc: 'Kerro, millainen illan pitäisi olla ja mitä haluat välttää. Molemmat vaikuttavat valintaan.',
     },
     fiveQuestions: {
       title: 'TMDB-pohjainen löytö',
       desc: 'Paikallinen makuhaku voi laajentua TMDB-hakuun, kun välimuisti on liian kapea, ja vahvat ehdokkaat järjestetään metadatan avulla.',
     },
     groupMode: {
-      title: 'Oikea kompromissi',
-      desc: 'Yksin, kaksin ja ryhmässä ovat omat polkunsa. Tulos pisteytetään yleisölle, ei latisteta keskiarvoksi.',
+      title: 'Yksi elokuva kaikille',
+      desc: 'Yksin, kaksin ja ryhmässä jokainen kertoo omat toiveensa, ja PopChoice etsii yhden elokuvan kaikille.',
       worksFor: 'Yksi, kaksi tai 3–6 henkilöä',
     },
     instantResults: {
       title: 'Muisti joka auttaa',
-      desc: 'Kirjautuneena palaute voi suodattaa katsotut, laskea väärän tunnelman osumia, nostaa tykkäyksiä ja vähentää toistoa.',
+      desc: 'Kun olet kirjautunut, katsotut elokuvat suodatetaan pois ja väärän tunnelman valinnat palaavat harvemmin.',
     },
   },
   cta: {
@@ -91,7 +91,7 @@ export const fi: Translations = {
       soloTitle: 'Vain minä',
       soloDesc: 'Sooloelokuvailta — personoitu juuri sinulle',
       duoTitle: 'Kahdestaan',
-      duoDesc: 'Kaksi makua, yksi tasapainoinen valinta',
+      duoDesc: 'Yksi elokuva kahdelle',
       groupTitle: 'Ryhmätila 🎉',
       groupDesc: 'Jokainen vastaa itse — yksi laite, 3–6 henkilöä',
       back: 'Takaisin',
@@ -109,7 +109,7 @@ export const fi: Translations = {
     },
     duoSetup: {
       title: 'Ketkä valitsevat?',
-      subtitle: 'Lisää molemmat nimet, jotta PopChoice tasapainottaa kaksi makua',
+      subtitle: 'Lisää molemmat nimet, jotta kumpikin saa vastausvuoron',
       personPlaceholder: 'Henkilön {n} nimi',
       addPerson: 'Lisää henkilö',
       twoNamesHint: 'Lisää molemmat nimet aloittaaksesi Duo-tilan.',
@@ -195,8 +195,8 @@ export const fi: Translations = {
       },
     },
     normalAvoids: {
-      title: 'Mitä rajataan pois?',
-      hint: 'Valinnainen. Nämä ehdottomat rajat auttavat PopChoicea välttämään elokuvat, jotka sopivat teknisesti mutta eivät tähän iltaan.',
+      title: 'Mitä haluat välttää?',
+      hint: 'Valinnainen. PopChoice ottaa nämä huomioon, mutta ei voi taata jokaista.',
       options: {
         horror: 'Ei kauhua',
         gore: 'Ei raakuutta',
@@ -274,7 +274,7 @@ export const fi: Translations = {
     groupSubmitBridgeEyebrow: '{count} makuprofiilia valmiina',
     groupSubmitBridgeTitle: 'Etsimme yhteistä osumaa',
     groupSubmitBridgeBody:
-      'Punnitsemme yhteisiä tunnelmia, lempielokuvia ja kompromisseja, jotta koko porukka saa hyvän valinnan.',
+      'Punnitsemme kaikkien tunnelmia ja lempielokuvia löytääksemme yhden elokuvan koko porukalle.',
     submitFailedEyebrow: 'Haku pysähtyi',
     submitFailedTitle: 'Haku ei käynnistynyt',
     submitFailedBody:
@@ -323,8 +323,8 @@ export const fi: Translations = {
     duoTitle: 'Löysimme teille kahdelle elokuvan',
     groupTitle: 'Löysimme ryhmällenne elokuvan',
     subtitle: 'Sovitettu {count} elokuvasta juuri sinulle',
-    duoSubtitle: 'Tasapainotettu kahdelle {count} elokuvasta',
-    groupSubtitle: 'Tasapainotettu {people} henkilön maun mukaan {count} elokuvasta',
+    duoSubtitle: 'Kahdelle, {count} elokuvasta',
+    groupSubtitle: '{people} hengelle, {count} elokuvasta',
     topPick: 'Paras valinta',
     moreSuggestions: 'Lisää ehdotuksia',
     loading: 'Ladataan suosituksiasi…',
@@ -380,7 +380,7 @@ export const fi: Translations = {
     savedCollection: 'Tallennettu',
     signInToSave: 'Kirjaudu tallentaaksesi',
     feedbackPrompt: 'Oliko valinta hyödyllinen?',
-    feedbackHint: 'Napauta vahvinta signaalia, jotta seuraava valinta oppii tästä.',
+    feedbackHint: 'Vastauksesi tallennetaan, ja se voi vaikuttaa tuleviin valintoihin.',
     feedbackThanks: 'Kiitos — palaute tallennettiin tulevaa viritystä varten.',
     feedbackError: 'Palautteen tallennus epäonnistui. Yritä hetken päästä uudelleen.',
     feedbackUseful: 'Hyvä valinta',
@@ -402,7 +402,7 @@ export const fi: Translations = {
     evidenceSubtitle:
       'Valinta perustuu vastauksiin ja metadataan, joita PopChoice oikeasti käytti.',
     evidenceFitTitle: 'Miksi tämä sopii',
-    evidenceConsideredTitle: 'Miksi ei muu',
+    evidenceConsideredTitle: 'Mitä huomioimme',
     evidenceMoodLabel: 'Tunnelma',
     evidenceToneLabel: 'Sävy',
     evidenceEraLabel: 'Aikakausi',
@@ -410,10 +410,10 @@ export const fi: Translations = {
     evidenceReferenceLabel: 'Vertailukohta',
     evidenceReferenceValue: 'Vertailuelokuva ohjasi hakua',
     evidenceMatchLabel: 'Samankaltaisuus',
-    evidenceMatchValue: '{pct} % makuvektorin osuma',
-    evidenceGroupLabel: 'Kompromissi',
-    evidenceGroupValue: 'Tasapainotettu koko porukalle, ei vain yhdelle henkilölle',
-    evidenceAvoidLabel: 'Vältetty',
+    evidenceMatchValue: '{pct} % samankaltainen vastaustesi kanssa',
+    evidenceGroupLabel: 'Kaikki',
+    evidenceGroupValue: 'Kaikkien vastausten perusteella',
+    evidenceAvoidLabel: 'Toivoit välttäväsi',
     evidenceAvoidHorror: 'kauhu',
     evidenceAvoidGore: 'raakuus',
     evidenceAvoidSlow: 'hidas rytmi',
@@ -423,36 +423,29 @@ export const fi: Translations = {
     evidenceAvoidObscure: 'liian marginaaliset valinnat',
     evidenceAvoidRepeat: 'jo nähdyt valinnat',
     evidenceRuntimeLabel: 'Kesto',
-    evidenceRuntimeShortValue: '{minutes} min, helppo aloittaa',
-    evidenceRuntimeCheckedValue: '{minutes} min, tarkistettu muun osuman rinnalla',
+    evidenceRuntimeValue: '{minutes} min',
     evidenceRatingLabel: 'Ikäraja',
-    evidenceRepeatLabel: 'Toistot',
-    evidenceRepeatValue:
-      'Viimeaikaiset hylkäykset ja toistot rajataan pois, kun muistia on saatavilla',
-    evidenceSourceLabel: 'Hakureitti',
-    evidenceSourceLocalValue: 'Löytyi ensin kuratoidusta kirjastosta',
-    evidenceSourceTmdbValue: 'Hakua laajennettiin TMDB:n kautta paikallisen haun jälkeen',
+    evidenceSourceLabel: 'Lähde',
+    evidenceSourceLocalValue: 'Oma kirjastomme',
+    evidenceSourceTmdbValue: 'Oma kirjastomme ja TMDB',
     decisionNoteLabel: 'Miksi tämä valinta',
     soloDecisionNote:
       '{name} nousi kärkeen, koska se osuu tunnelmaasi, sävyysi ja aikakauteen, ei vain yhteen genreen.',
     soloDecisionNoteWithActor:
       '{name} nousi kärkeen, koska se osuu tunnelmaasi, sävyysi, aikakauteen ja lempinäyttelijän vihjeeseen, ei vain yhteen genreen.',
-    duoDecisionNote:
-      '{name} voitti vahvimpana kahden hengen kompromissina, jossa huomioidaan yhteiset osumat ja ehdottomat vältettävät asiat.',
-    groupDecisionNote:
-      '{name} nousi katsottavimmaksi yhteiseksi valinnaksi {people} henkilölle, tasapainottaen yhteisen tunnelman, sävyn ja aikakauden.',
+    duoDecisionNote: '{name} on valintamme teille kahdelle molempien vastausten perusteella.',
+    groupDecisionNote: '{name} on valintamme {people} hengelle kaikkien vastausten perusteella.',
     expandedDecisionNote: 'PopChoice laajensi hakua TMDB:n kautta, jotta osuma pysyy vahvana.',
     groupBriefTitle: 'Näin huomioimme toiveenne',
-    groupBriefTakeaway:
-      'Yhteiset tunnelmat määräävät suunnan ensin. Sävy, aikakausi ja näyttelijävihjeet ratkaisevat tasapelit, jotta ketään ei litistetä pelkäksi keskiarvoksi.',
+    groupBriefTakeaway: 'Yhdistimme kaikkien vastaukset ja etsimme yhden elokuvan koko porukalle.',
     groupBriefPeople: 'Katseluporukka',
     groupBriefPeopleValue: '{count} henkilöä: {names}',
     groupBriefSharedMood: 'Yhteinen tunnelma',
-    groupBriefNoSharedMoods: 'Ei täyttä lajityyppiosumaa, joten valinta toimii sovittelijana.',
+    groupBriefNoSharedMoods: 'Vastauksissanne ei ole täyttä lajityyppiosumaa.',
     groupBriefTone: 'Sävyn jakauma',
     groupBriefEra: 'Aikakausimukavuus',
     groupBriefActors: 'Näyttelijäsignaali: {actors}',
-    groupBriefMixedSignals: 'Sekalaisia signaaleja, käsitelty kompromissina.',
+    groupBriefMixedSignals: 'Vastauksenne vievät eri suuntiin.',
     groupBriefParticipantSignals: 'Mitä kukin toi mukaan',
     groupBriefFavorite: 'Suosikki:',
     groupBriefMoodSignal: 'Tunnelma:',
@@ -462,23 +455,18 @@ export const fi: Translations = {
     broaderSearch: 'Laajennettu haku — sisältää TMDB-tuloksia',
     foundInDb: 'Löydetty kirjastostamme',
     foundOnTmdb: 'Löydetty TMDB:stä',
-    morePicksTitle: 'Lisävalintojen jono',
-    morePicksHint:
-      'Valitse vertailulinssi, niin PopChoice lisää pienen erän tämän tuloksen ympäriltä.',
-    morePicksLensPopular: 'Suositumpi',
-    morePicksLensCozier: 'Kotoisampi',
-    morePicksLensBolder: 'Rohkeampi',
-    morePicksLensShorter: 'Lyhyempi',
-    morePicksButton: 'Lisää: {lens}',
+    morePicksTitle: 'Lisää valintoja',
+    morePicksHint: 'Lisää muutama elokuva TMDB:stä.',
+    morePicksButton: 'Näytä lisää',
     morePicksLoading: 'Rakennetaan lisää valintoja…',
     morePicksEmpty: 'Ei enempää tuloksia juuri nyt.',
     morePicksStalled: 'Työ jatkuu taustalla. Päivitä hetken päästä tarkistaaksesi erän.',
-    morePicksCompleted: 'Uudet vaihtoehdot ovat valmiina alla — vertaa niitä päävalintaan.',
+    morePicksCompleted: 'Uudet vaihtoehdot ovat valmiina yllä — vertaa niitä päävalintaan.',
   },
   about: {
     title: 'Elokuvailta ilman loputonta selaamista',
     introDescription:
-      'PopChoice auttaa valitsemaan tämän illan elokuvan yksin, kahdestaan tai ryhmälle. Kerro tunnelma, katsojat, ehdottomat ei:t ja kuinka seikkailunhaluinen olo on. Palvelu muuttaa kontekstin lyhyeksi listaksi, jossa on yksi selkeä päävalinta.',
+      'PopChoice auttaa valitsemaan tämän illan elokuvan yksin, kahdestaan tai ryhmälle. Kerro tunnelma, katsojat, mitä haluat välttää ja kuinka seikkailunhaluinen olo on. Palvelu muuttaa kontekstin lyhyeksi listaksi, jossa on yksi selkeä päävalinta.',
     primaryCta: 'Etsi elokuva',
     sourceCode: 'Tämän projektin lähdekoodi on saatavilla',
     sourceCodeLink: 'täällä',
@@ -489,12 +477,12 @@ export const fi: Translations = {
         desc: 'Pikavalinta ja tarkempi haku mukautuvat yksin, kahdestaan tai ryhmässä katsomiseen sen sijaan, että jokainen ilta olisi sama.',
       },
       {
-        title: 'Kunnioittaa ehdottomia ei:ta',
-        desc: 'Tunnelma, sävy, löytöhalu ja rajat vaikuttavat valintaan ennen genreä tai suosiota.',
+        title: 'Ottaa rajasi huomioon',
+        desc: 'Tunnelma, sävy, löytöhalu ja vältettävät asiat vaikuttavat kaikki valintaan.',
       },
       {
         title: 'Oppii palautteesta',
-        desc: 'Kirjautuneilla käyttäjillä elokuvamuisti auttaa, joten katsottu, tykätty ja väärä tunnelma parantavat tulevia tuloksia.',
+        desc: 'Kirjautuneilla on käytössä elokuvamuisti: katsotut suodatetaan pois ja väärän tunnelman valinnat tulevat vastaan harvemmin.',
       },
     ],
     backgroundNote:
@@ -514,7 +502,7 @@ export const fi: Translations = {
         },
         {
           title: 'Kerro tunnelma ja rajat',
-          desc: 'Anna tämän hetken fiilis, ehdottomat ei:t, löytöhalu ja vertailuelokuvat, jos ne auttavat kuvaamaan makua.',
+          desc: 'Anna tämän hetken fiilis, mitä haluat välttää, löytöhalu ja vertailuelokuvat, jos ne auttavat kuvaamaan makua.',
         },
         {
           title: 'Tekoäly yhdistää lähteet',
@@ -608,7 +596,7 @@ export const fi: Translations = {
         },
         {
           q: 'Miten ryhmätila toimii?',
-          a: 'Kaikki vastaavat samalla laitteella, ja PopChoice etsii yhteistä aluetta sekä hyväksyttävää kompromissia. Kahden hengen ilta saa saman oman käsittelyn.',
+          a: 'Kaikki vastaavat samalla laitteella, ja PopChoice etsii kaikkien vastausten perusteella yhden elokuvan ryhmälle. Kahden hengen ilta saa saman oman käsittelyn.',
         },
         {
           q: 'Mistä ehdokkaat tulevat?',
@@ -722,10 +710,9 @@ export const fi: Translations = {
           {
             name: 'Redis',
             role: 'Tietovarasto',
-            rationale:
-              'Toimii taustatyötehtäviemme työvarastona ja globaalin nopeusrajoituksen koordinaatiokerroksena AI-putkilinjassamme.',
+            rationale: 'Säilyttää taustatyöt ja pyyntörajoitusten laskurit.',
             detail:
-              'Redis varmistaa, että jopa useilla worker-instansseilla emme koskaan ylitä OpenAI API:n token-per-minuutti- tai pyyntö-per-minuutti-kiintiöitä.',
+              'Pitkät suositukset ajetaan jonossa eikä verkkopyynnössä, ja jokainen kävijä voi lähettää vain rajallisen määrän pyyntöjä minuutissa.',
           },
           {
             name: 'BullMQ',
