@@ -48,24 +48,19 @@ export function findCandidateByRecommendedTitle<TMovie extends CandidateMovie>(
   });
 }
 
-function buildMemoryFallbackDescription(movieTitle: string, locale: Locale): string {
-  if (locale === 'ru') {
-    return `${movieTitle} выбран из самых сильных оставшихся совпадений с учетом вашей памяти о фильмах, чтобы не повторять уже просмотренные или недавние рекомендации.`;
-  }
-
-  if (locale === 'fi') {
-    return `${movieTitle} valittiin vahvimmista jäljellä olevista osumista elokuvamuistisi perusteella, jotta emme toista jo katsottuja tai hiljattain suositeltuja elokuvia.`;
-  }
-
-  return `${movieTitle} was picked from your strongest remaining matches after applying your movie memory, so we avoid titles you have already watched or recently seen here.`;
+function buildFallbackDescription(movieTitle: string, locale: Locale): string {
+  if (locale === 'ru') return `${movieTitle} — самое близкое совпадение с вашими ответами.`;
+  if (locale === 'fi') return `${movieTitle} vastaa parhaiten antamiasi vastauksia.`;
+  return `${movieTitle} is the closest match to your answers.`;
 }
 
 export function resolveGuardedRecommendation<TMovie extends CandidateMovie>(
-  responseMessage: RecommendationMessage,
+  responseMessage: RecommendationMessage | null,
   movies: TMovie[],
   locale: Locale,
 ): GuardedRecommendation<TMovie> {
-  const matchedMovie = findCandidateByRecommendedTitle(movies, responseMessage.title);
+  const matchedMovie =
+    responseMessage && findCandidateByRecommendedTitle(movies, responseMessage.title);
   if (matchedMovie) {
     return {
       description: responseMessage.description,
@@ -82,10 +77,10 @@ export function resolveGuardedRecommendation<TMovie extends CandidateMovie>(
   }
 
   return {
-    description: buildMemoryFallbackDescription(fallbackMovie.name, locale),
+    description: buildFallbackDescription(fallbackMovie.name, locale),
     movie: fallbackMovie,
-    replacedOutOfSetTitle: true,
-    requestedTitle: responseMessage.title,
+    replacedOutOfSetTitle: responseMessage !== null,
+    requestedTitle: responseMessage?.title ?? fallbackMovie.name,
     title: fallbackMovie.name,
   };
 }

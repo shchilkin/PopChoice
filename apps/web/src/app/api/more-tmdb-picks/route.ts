@@ -19,6 +19,8 @@ const requestBodySchema = z.object({
   page: z.number().int().min(2).max(10).optional().default(2),
   /** Negative IDs of TMDB movies already shown to the user; used to deduplicate. */
   excludeIds: z.array(z.number()).optional().default([]),
+  /** Titles already shown, for catalog movies without a TMDB ID. */
+  excludeTitles: z.array(z.string().max(300)).max(100).optional().default([]),
 });
 
 async function postHandler(req: NextRequest): Promise<Response> {
@@ -30,8 +32,8 @@ async function postHandler(req: NextRequest): Promise<Response> {
     if (tmdbConfigResponse) return tmdbConfigResponse;
 
     const locale = parseLocaleFromRequest(req);
-    const { quizData, page, excludeIds } = await parseMorePicksRequest(req);
-    const movies = await runMorePicksPipeline(quizData, excludeIds, page, locale);
+    const { quizData, page, excludeIds, excludeTitles } = await parseMorePicksRequest(req);
+    const movies = await runMorePicksPipeline(quizData, excludeIds, page, locale, excludeTitles);
     return NextResponse.json({ movies });
   } catch (error) {
     return getMorePicksErrorResponse(error);

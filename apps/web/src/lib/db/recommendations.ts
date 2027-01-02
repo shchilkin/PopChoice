@@ -1445,23 +1445,29 @@ export async function claimMorePicksSlot(
   return { recommendationId: row.id, quizData: row.quiz_data };
 }
 
-/**
- * Returns TMDB-backed movie IDs in the same negative-ID form used by the client
- * and the more-picks pipeline's `excludeIds` contract.
- */
-export async function getRecommendationTMDBExcludeIds(recommendationId: string): Promise<number[]> {
-  const pool = getPool();
-  const result = await pool.query<{ tmdb_id: number | null }>(
-    `SELECT tmdb_id
-       FROM recommendation_movies
-      WHERE recommendation_id = $1
-        AND from_tmdb = true
-        AND tmdb_id IS NOT NULL
-      ORDER BY position ASC`,
+export type ShownMovies = {
+  /** TMDB IDs in the negative form used by the client and the more-picks pipeline. */
+  excludeIds: number[];
+  /** Titles, because catalog films may not be matched to TMDB yet. */
+  excludeTitles: string[];
+};
+
+/** Every film already shown for a recommendation, whether it came from the catalog or TMDB. */
+export async function getRecommendationShownMovies(recommendationId: string): Promise<ShownMovies> {
+  const result = await getPool().query<{ tmdb_id: number | null; title: string | null }>(
+    `SELECT COALESCE(shown.tmdb_id, movies.tmdb_id) AS tmdb_id,
+            COALESCE(shown.tmdb_name, movies.name) AS title
+       FROM recommendation_movies AS shown
+       LEFT JOIN movies ON movies.id = shown.movie_id
+      WHERE shown.recommendation_id = $1
+      ORDER BY shown.position ASC`,
     [recommendationId],
   );
 
-  return result.rows.flatMap((row) => (row.tmdb_id ? [-row.tmdb_id] : []));
+  return {
+    excludeIds: result.rows.flatMap((row) => (row.tmdb_id ? [-row.tmdb_id] : [])),
+    excludeTitles: result.rows.flatMap((row) => row.title ?? []),
+  };
 }
 
 export async function getRecommendationQuizData(

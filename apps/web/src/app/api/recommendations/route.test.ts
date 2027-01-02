@@ -98,7 +98,7 @@ describe('POST /api/recommendations', () => {
       expect.anything(),
       expect.any(Array),
       'en',
-      expect.objectContaining({ experienceMode: 'normal-match', sourceStrategy: 'tmdb-first' }),
+      expect.objectContaining({ experienceMode: 'normal-match', sourceStrategy: 'hybrid-fast' }),
     );
   });
 

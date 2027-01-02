@@ -145,6 +145,7 @@ async function completeRecommendationJob(
     },
     experienceMode: context.experienceMode,
     sourceStrategy: context.sourceStrategy,
+    surviveRankingFailure: isFinalJobAttempt(job),
     userId: context.userId,
   });
 

@@ -23,6 +23,7 @@ export function tmdbMovieToEnhancedMatch(
     age_rating: 'NR',
     description: movie.overview || '',
     duration: 0,
+    genreIds: movie.genre_ids ?? [],
     score_rating: score,
     year,
     similarity,

@@ -83,11 +83,7 @@ export function resolveCandidateSourceStrategy(input: {
     return getCandidateSourceStrategyPolicy('compromise-hybrid');
   }
 
-  if (input.experienceMode === 'normal-match' || input.experienceMode === 'taste-swipe') {
-    return getCandidateSourceStrategyPolicy('tmdb-first');
-  }
-
-  if (input.hasMemorySignals) {
+  if (input.experienceMode === 'fast-pick' && input.hasMemorySignals) {
     return getCandidateSourceStrategyPolicy('memory-aware-local');
   }
 

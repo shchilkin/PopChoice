@@ -9,6 +9,7 @@ import { getDbClient } from '@/clients/dbClient';
 import { enqueueCatalogSeedTMDBMovies } from '@/features/catalogMaintenance/jobs';
 import { getUserRecommendationFeedbackMoviePreferences } from '@/lib/db/recommendations';
 import logger from '@/lib/logger';
+import { getMovieIdentityKey } from '@/lib/movieIdentity';
 import { setActiveTraceAttributes } from '@/lib/tracing';
 
 import {
@@ -21,6 +22,12 @@ import {
   getMentionedMovieTitleKeys,
 } from './candidateFilters';
 import { getCandidateSource, summarizeCandidateSources } from './candidateSources';
+import { MAX_RANKED_CANDIDATES, MIN_RESULT_MOVIES } from './config';
+import {
+  type CandidateConstraints,
+  getCandidateConstraints,
+  meetsConstraints,
+} from './constraints';
 import { createEmbedding, refineQueryWithLLM } from './embedding';
 import {
   findCandidateByRecommendedTitle,
@@ -49,6 +56,7 @@ import {
   seedMoviesInBackground,
 } from './tmdb';
 
+import type { TMDBDiscoverMovie } from './tmdb';
 import type {
   ApiResponse,
   EnhancedMovieMatch,
@@ -65,6 +73,8 @@ type RecommendationPipelineOptions = {
   experienceMode?: RecommendationExperienceMode;
   onStageChange?: (stage: RecommendationStage) => Promise<void> | void;
   sourceStrategy?: RecommendationSourceStrategy;
+  /** Use the strongest candidate when the ranking model fails. Leave off while a retry is left. */
+  surviveRankingFailure?: boolean;
   userId?: string;
 };
 
@@ -196,6 +206,7 @@ export async function runRecommendationPipeline(
     feedbackSignals: preparedInputs.feedbackSignals,
     locale,
     similarMovies,
+    surviveRankingFailure: options.surviveRankingFailure ?? false,
   });
 
   return buildPipelineResponse({
@@ -312,16 +323,12 @@ async function createPipelineEmbedding(
 }
 
 async function buildCandidatePool(input: CandidatePoolBuildInput): Promise<CandidatePool> {
-  const localCandidatePool = await getLocalCandidatePool(
-    input.embedding,
-    input.mentionedTitleKeys,
-    input.feedbackSignals,
-    input.emitStage,
+  const constraints = getCandidateConstraints(input.allPeopleData, input.locale);
+  const localCandidatePool = await getLocalCandidatePool(input, constraints);
+  const expandedPool = await maybeExpandWithTMDB(
+    { ...input, similarMovies: localCandidatePool.similarMovies },
+    constraints,
   );
-  const expandedPool = await maybeExpandWithTMDB({
-    ...input,
-    similarMovies: localCandidatePool.similarMovies,
-  });
 
   return {
     localSimilarMovies: localCandidatePool.localSimilarMovies,
@@ -331,202 +338,140 @@ async function buildCandidatePool(input: CandidatePoolBuildInput): Promise<Candi
 }
 
 async function getLocalCandidatePool(
-  embedding: number[],
-  mentionedTitleKeys: Set<string>,
-  feedbackSignals: FeedbackCandidateSignals,
-  emitStage: PipelineContext['emitStage'],
+  input: CandidatePoolBuildInput,
+  constraints: CandidateConstraints,
 ): Promise<Omit<CandidatePool, 'usedBroaderSearch'>> {
-  await emitStage('local-search');
-  const localSimilarMovies = await getSimilarMovies(embedding);
-  const mentionedFilteredLocalMovies = excludeMentionedLocalMovies(
-    localSimilarMovies,
-    mentionedTitleKeys,
+  await input.emitStage('local-search');
+  // Kept in the pool for recovery: films that break a softer avoid, but never an excluded genre.
+  const localSimilarMovies = (await getSimilarMovies(input.embedding)).filter((movie) =>
+    meetsConstraints(movie, { excludedGenreIds: constraints.excludedGenreIds }),
   );
 
   return {
     localSimilarMovies,
-    similarMovies: applyFeedbackToLocalMovies(mentionedFilteredLocalMovies, feedbackSignals),
+    similarMovies: applyFeedbackToLocalMovies(
+      excludeMentionedLocalMovies(
+        localSimilarMovies.filter((movie) => meetsConstraints(movie, constraints)),
+        input.mentionedTitleKeys,
+      ),
+      input.feedbackSignals,
+    ),
   };
 }
 
-async function maybeExpandWithTMDB(input: TMDBExpansionInput): Promise<TMDBExpansionResult> {
-  const highQualityLocal = input.similarMovies.filter(
-    (movie) => movie.similarity >= SIMILARITY_THRESHOLD,
+async function maybeExpandWithTMDB(
+  input: TMDBExpansionInput,
+  constraints: CandidateConstraints,
+): Promise<TMDBExpansionResult> {
+  const localOnly = {
+    similarMovies: rankCandidates(input.similarMovies),
+    usedBroaderSearch: false,
+  };
+  const decision = getTMDBFallbackDecision(input.sourceStrategy, input.similarMovies);
+  logger.info(
+    {
+      localCandidates: input.similarMovies.length,
+      sourceStrategy: input.sourceStrategy,
+      threshold: SIMILARITY_THRESHOLD,
+      tmdbFallbackReason: decision.reason,
+    },
+    decision.shouldAttempt ? 'Asking TMDB for more candidates' : 'Using catalog candidates only',
   );
-  const tmdbFallbackDecision = getTMDBFallbackDecision(input.sourceStrategy, input.similarMovies);
-  const prefersTMDBCandidates = input.sourceStrategy === 'tmdb-first';
+  if (!decision.shouldAttempt) return localOnly;
 
-  await logTMDBFallbackDecision({
-    decision: tmdbFallbackDecision,
-    emitStage: input.emitStage,
-    highQualityLocalCount: highQualityLocal.length,
-    prefersTMDBCandidates,
-    sourceStrategy: input.sourceStrategy,
-  });
-
-  if (!tmdbFallbackDecision.shouldAttempt) {
-    return { similarMovies: input.similarMovies, usedBroaderSearch: false };
-  }
-
+  await input.emitStage('tmdb-search');
   const tmdbApiKey = process.env.TMDB_API_KEY;
   if (!tmdbApiKey) {
     logger.warn('TMDB_API_KEY not configured — skipping TMDB fallback');
-    return { similarMovies: input.similarMovies, usedBroaderSearch: false };
+    return localOnly;
   }
 
-  const tmdbMovies = await fetchFilteredTMDBMovies(input, tmdbApiKey);
-  if (tmdbMovies.length === 0) {
-    return { similarMovies: input.similarMovies, usedBroaderSearch: false };
-  }
+  const tmdbMovies = await fetchNewTMDBMovies(input, tmdbApiKey);
+  if (tmdbMovies.length === 0) return localOnly;
 
-  return mergeTMDBCandidates({
-    embedding: input.embedding,
-    feedbackSignals: input.feedbackSignals,
-    highQualityLocal,
-    locale: input.locale,
-    prefersTMDBCandidates,
-    similarMovies: input.similarMovies,
-    sourceStrategy: input.sourceStrategy,
-    tmdbApiKey,
-    tmdbMovies,
-  });
+  return rankWithTMDBCandidates({ constraints, expansion: input, tmdbApiKey, tmdbMovies });
 }
 
-async function logTMDBFallbackDecision(input: {
-  decision: ReturnType<typeof getTMDBFallbackDecision>;
-  emitStage: PipelineContext['emitStage'];
-  highQualityLocalCount: number;
-  prefersTMDBCandidates: boolean;
-  sourceStrategy: RecommendationSourceStrategy;
-}): Promise<void> {
-  const logPayload = {
-    highQualityLocal: input.highQualityLocalCount,
-    sourceStrategy: input.sourceStrategy,
-    threshold: SIMILARITY_THRESHOLD,
-    tmdbFallbackReason: input.decision.reason,
-  };
-
-  if (!input.decision.shouldAttempt) {
-    logger.info(logPayload, 'TMDB fallback skipped by source strategy policy');
-    return;
-  }
-
-  await input.emitStage('tmdb-search');
-  logger.info(
-    logPayload,
-    input.prefersTMDBCandidates
-      ? 'Trying TMDB-first candidate retrieval'
-      : 'Local results below quality threshold — trying TMDB fallback',
-  );
-}
-
-async function fetchFilteredTMDBMovies(input: TMDBExpansionInput, tmdbApiKey: string) {
+async function fetchNewTMDBMovies(
+  input: TMDBExpansionInput,
+  tmdbApiKey: string,
+): Promise<TMDBDiscoverMovie[]> {
   const discoveredMovies = await fetchTMDBDiscoverMovies(input.allPeopleData, tmdbApiKey);
-  const mentionedFilteredMovies = excludeMentionedTMDBMovies(
-    discoveredMovies,
-    input.mentionedTitleKeys,
+  const allowedMovies = excludeFeedbackTMDBMovies(
+    excludeMentionedTMDBMovies(discoveredMovies, input.mentionedTitleKeys),
+    input.feedbackSignals,
   );
-  return excludeFeedbackTMDBMovies(mentionedFilteredMovies, input.feedbackSignals);
+  const localKeys = new Set(input.similarMovies.flatMap(getLocalIdentityKeys));
+  return allowedMovies.filter(
+    (movie) => !getTMDBIdentityKeys(movie).some((key) => localKeys.has(key)),
+  );
 }
 
-async function mergeTMDBCandidates(input: {
-  embedding: number[];
-  feedbackSignals: FeedbackCandidateSignals;
-  highQualityLocal: EnhancedMovieMatch[];
-  locale: Locale;
-  prefersTMDBCandidates: boolean;
-  similarMovies: EnhancedMovieMatch[];
-  sourceStrategy: RecommendationSourceStrategy;
+/** A catalog row may not be matched to TMDB yet, so compare by title and year as well as by id. */
+function getIdentityKeys(tmdbId: number | null | undefined, title: string, year: number): string[] {
+  return [getMovieIdentityKey({ tmdbId }), getMovieIdentityKey({ title, year })].filter(
+    (key): key is string => key !== null,
+  );
+}
+
+function getLocalIdentityKeys(movie: EnhancedMovieMatch): string[] {
+  return getIdentityKeys(movie.tmdbId, movie.name, movie.year);
+}
+
+function getTMDBIdentityKeys(movie: TMDBDiscoverMovie): string[] {
+  return getIdentityKeys(movie.id, movie.title, parseTMDBReleaseYear(movie.release_date));
+}
+
+/**
+ * Scores every TMDB candidate before cutting the list, so a film gets in because it matches the
+ * answers and not because TMDB returned it first.
+ */
+async function rankWithTMDBCandidates(input: {
+  constraints: CandidateConstraints;
+  expansion: TMDBExpansionInput;
   tmdbApiKey: string;
-  tmdbMovies: Awaited<ReturnType<typeof fetchTMDBDiscoverMovies>>;
+  tmdbMovies: TMDBDiscoverMovie[];
 }): Promise<TMDBExpansionResult> {
-  const localResultsForMerge = input.highQualityLocal.slice(0, MAX_TOTAL_MOVIES);
-  const localKeys = getLocalMovieKeys(input.similarMovies);
-  const filteredTMDBMovies = getNewTMDBMovies(input.tmdbMovies, localKeys, localResultsForMerge);
-  const newTMDBMatches = await scoreAndConvertTMDBMovies(filteredTMDBMovies, input.embedding);
-  const enrichedTMDBMatches = input.prefersTMDBCandidates
-    ? await enrichTMDBMatchesWithDetails(newTMDBMatches.matches, input.tmdbApiKey, input.locale)
-    : newTMDBMatches.matches;
-  const newTMDBMatchList = applyFeedbackToLocalMovies(enrichedTMDBMatches, input.feedbackSignals);
-  const similarMovies = mergeCandidateLists(
-    localResultsForMerge,
-    newTMDBMatchList,
-    input.prefersTMDBCandidates,
+  const { embedding, feedbackSignals, locale, similarMovies: localMovies } = input.expansion;
+  const { embeddings, matches } = await scoreAndConvertTMDBMovies(input.tmdbMovies, embedding);
+  const allowedMatches = matches.filter((movie) => meetsConstraints(movie, input.constraints));
+  const shortlist = rankCandidates([
+    ...localMovies,
+    ...applyFeedbackToLocalMovies(allowedMatches, feedbackSignals),
+  ]);
+  const enrichedShortlist = await enrichTMDBMatchesWithDetails(shortlist, input.tmdbApiKey, locale);
+  // Runtime is only known after enrichment, so avoids are checked once more here.
+  const similarMovies = rankCandidates(
+    enrichedShortlist.filter((movie) => meetsConstraints(movie, input.constraints)),
   );
+  const tmdbCount = similarMovies.filter((movie) => movie.id < 0).length;
 
-  logTMDBMerge({
-    localCount: localResultsForMerge.length,
-    tmdbCount: newTMDBMatchList.length,
-    finalCount: similarMovies.length,
-    prefersTMDBCandidates: input.prefersTMDBCandidates,
-    sourceStrategy: input.sourceStrategy,
-  });
-
-  await queueTMDBCatalogSeedJobs(input.tmdbMovies, localKeys, newTMDBMatches.embeddings);
-
-  return {
-    similarMovies,
-    usedBroaderSearch: newTMDBMatchList.length > 0,
-  };
-}
-
-function getLocalMovieKeys(movies: EnhancedMovieMatch[]): Set<string> {
-  const localKeys = new Set<string>();
-  for (const movie of movies) {
-    localKeys.add(`${movie.name.toLowerCase()}|${movie.year}`);
-  }
-  return localKeys;
-}
-
-function getNewTMDBMovies(
-  tmdbMovies: Awaited<ReturnType<typeof fetchTMDBDiscoverMovies>>,
-  localKeys: Set<string>,
-  localResultsForMerge: EnhancedMovieMatch[],
-) {
-  const slotsRemaining = Math.max(0, MAX_TOTAL_MOVIES - localResultsForMerge.length);
-  return tmdbMovies.filter((movie) => isNewTMDBMovie(movie, localKeys)).slice(0, slotsRemaining);
-}
-
-function isNewTMDBMovie(
-  movie: Awaited<ReturnType<typeof fetchTMDBDiscoverMovies>>[number],
-  localKeys: Set<string>,
-): boolean {
-  const tmdbYear = parseTMDBReleaseYear(movie.release_date);
-  return !localKeys.has(`${movie.title.toLowerCase()}|${tmdbYear}`);
-}
-
-function mergeCandidateLists(
-  localResultsForMerge: EnhancedMovieMatch[],
-  newTMDBMatchList: EnhancedMovieMatch[],
-  prefersTMDBCandidates: boolean,
-): EnhancedMovieMatch[] {
-  if (!prefersTMDBCandidates) {
-    return [...localResultsForMerge, ...newTMDBMatchList].slice(0, MAX_TOTAL_MOVIES);
-  }
-
-  return [...newTMDBMatchList, ...localResultsForMerge]
-    .sort((a, b) => b.similarity - a.similarity)
-    .slice(0, MAX_TOTAL_MOVIES);
-}
-
-function logTMDBMerge(input: {
-  finalCount: number;
-  localCount: number;
-  prefersTMDBCandidates: boolean;
-  sourceStrategy: RecommendationSourceStrategy;
-  tmdbCount: number;
-}) {
   logger.info(
     {
-      localCount: input.localCount,
-      tmdbCount: input.tmdbCount,
-      finalCount: input.finalCount,
-      sourceStrategy: input.sourceStrategy,
+      finalCount: similarMovies.length,
+      localCount: localMovies.length,
+      tmdbConsidered: matches.length,
+      tmdbCount,
     },
-    input.prefersTMDBCandidates
-      ? 'Merged score-ranked TMDB-first and local candidates'
-      : 'Merged local and TMDB results',
+    'Ranked catalog and TMDB candidates together',
   );
+  await queueTMDBCatalogSeedJobs(
+    similarMovies.flatMap(
+      (movie) => input.tmdbMovies.find((candidate) => candidate.id === -movie.id) ?? [],
+    ),
+    new Set(),
+    embeddings,
+  );
+
+  return { similarMovies, usedBroaderSearch: tmdbCount > 0 };
+}
+
+/** Prefers a shorter list of good matches over one padded with weak ones. */
+function rankCandidates(movies: EnhancedMovieMatch[]): EnhancedMovieMatch[] {
+  const strongMovies = movies.filter((movie) => movie.similarity >= SIMILARITY_THRESHOLD);
+  return (strongMovies.length >= MIN_RESULT_MOVIES ? strongMovies : movies)
+    .toSorted((a, b) => b.similarity - a.similarity)
+    .slice(0, MAX_RANKED_CANDIDATES);
 }
 
 async function queueTMDBCatalogSeedJobs(
@@ -596,7 +541,7 @@ function ensureCandidatePool(
     mentionedTitleKeys: Set<string>;
   },
 ): EnhancedMovieMatch[] {
-  const recoveredMovies = recoverCandidatePool(candidatePool, input.feedbackSignals);
+  const recoveredMovies = recoverCandidatePool(candidatePool, input);
 
   if (recoveredMovies.length > 0) {
     return recoveredMovies;
@@ -608,23 +553,34 @@ function ensureCandidatePool(
       feedbackExcludedMovieCount: input.feedbackSignals.excludedMovieKeys.size,
       feedbackExcludedTitleCount: input.feedbackSignals.excludedTitleKeys.size,
     },
-    'No recommendation candidates remain after preserving user memory filters',
+    'No recommendation candidates remain after avoids and user memory filters',
   );
   throw new Error('No similar movies found after applying recommendation history filters.');
 }
 
+/**
+ * Last resort when nothing is left: give up runtime and subtitle avoids first, then the films the
+ * user mentioned. Excluded genres and movie memory always hold.
+ */
 function recoverCandidatePool(
   candidatePool: CandidatePool,
-  feedbackSignals: FeedbackCandidateSignals,
+  {
+    feedbackSignals,
+    mentionedTitleKeys,
+  }: { feedbackSignals: FeedbackCandidateSignals; mentionedTitleKeys: Set<string> },
 ): EnhancedMovieMatch[] {
   if (candidatePool.similarMovies.length > 0) {
     return candidatePool.similarMovies;
   }
 
-  const feedbackPreservedFallbackMovies = applyFeedbackToLocalMovies(
+  const rememberedMovies = applyFeedbackToLocalMovies(
     candidatePool.localSimilarMovies,
     feedbackSignals,
-  ).slice(0, MAX_TOTAL_MOVIES);
+  );
+  const unmentionedMovies = excludeMentionedLocalMovies(rememberedMovies, mentionedTitleKeys);
+  const feedbackPreservedFallbackMovies = rankCandidates(
+    unmentionedMovies.length > 0 ? unmentionedMovies : rememberedMovies,
+  );
   if (feedbackPreservedFallbackMovies.length > 0) {
     logger.warn(
       {
@@ -632,7 +588,7 @@ function recoverCandidatePool(
         feedbackDownrankTitleCount: feedbackSignals.downrankTitleKeys.size,
         fallbackCount: feedbackPreservedFallbackMovies.length,
       },
-      'Mentioned-title filtering and TMDB fallback did not refill results; relaxing mentioned-title filters while preserving feedback filters',
+      'No candidates left; relaxing softer avoids and mentioned titles while keeping genre avoids and feedback filters',
     );
   }
 
@@ -645,18 +601,25 @@ async function rankAndEnrichRecommendation(input: {
   feedbackSignals: FeedbackCandidateSignals;
   locale: Locale;
   similarMovies: EnhancedMovieMatch[];
+  surviveRankingFailure: boolean;
 }): Promise<EnrichedRecommendation> {
   await input.emitStage('ai-ranking');
   const responseMessage = await getRecommendation(
     input.similarMovies,
     input.allPeopleData,
     input.locale,
-  );
+  ).catch((err: unknown) => {
+    if (!input.surviveRankingFailure) throw err;
+    // The candidates are already ranked, so a model outage should not lose the whole result.
+    logger.warn({ err }, 'AI ranking failed; using the strongest candidate');
+    return null;
+  });
   const guardedRecommendation = resolveGuardedRecommendation(
     responseMessage,
     input.similarMovies,
     input.locale,
   );
+  const shownMovies = getShownMovies(input.similarMovies, guardedRecommendation.movie);
   logGuardedRecommendation(guardedRecommendation, input.similarMovies, input.feedbackSignals);
 
   await input.emitStage('posters');
@@ -668,10 +631,7 @@ async function rankAndEnrichRecommendation(input: {
   );
 
   logger.info('Enhancing similar movies with posters');
-  const enhancedSimilarMovies = await enhanceSimilarMoviesWithPosters(
-    input.similarMovies,
-    input.locale,
-  );
+  const enhancedSimilarMovies = await enhanceSimilarMoviesWithPosters(shownMovies, input.locale);
 
   await input.emitStage('descriptions');
   logger.info('Generating personalized AI descriptions for each movie');
@@ -686,6 +646,15 @@ async function rankAndEnrichRecommendation(input: {
     moviesWithDescriptions,
     posterURL,
   };
+}
+
+/** The strongest candidates, always including the one the model picked from the longer list. */
+function getShownMovies(
+  rankedMovies: EnhancedMovieMatch[],
+  mainMovie: EnhancedMovieMatch,
+): EnhancedMovieMatch[] {
+  const strongest = rankedMovies.slice(0, MAX_TOTAL_MOVIES);
+  return strongest.includes(mainMovie) ? strongest : [...strongest.slice(0, -1), mainMovie];
 }
 
 function logGuardedRecommendation(

@@ -1,12 +1,12 @@
 import {
   claimMorePicksSlot,
   getRecommendationQuizData,
-  getRecommendationTMDBExcludeIds,
+  getRecommendationShownMovies,
   insertMorePicksMovies,
   updateMorePicksStatus,
 } from '@/lib/db/recommendations';
 
-import type { MovieRowToInsert } from '@/lib/db/recommendations';
+import type { MovieRowToInsert, ShownMovies } from '@/lib/db/recommendations';
 
 export async function claimMorePicksRequest(
   slug: string,
@@ -20,8 +20,8 @@ export async function loadRecommendationQuizData(
   return getRecommendationQuizData(recommendationId);
 }
 
-export async function getMorePicksExcludeIds(recommendationId: string): Promise<number[]> {
-  return getRecommendationTMDBExcludeIds(recommendationId);
+export async function getShownMovies(recommendationId: string): Promise<ShownMovies> {
+  return getRecommendationShownMovies(recommendationId);
 }
 
 export async function markMorePicksStatus(

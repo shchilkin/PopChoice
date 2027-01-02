@@ -36,19 +36,19 @@ describe('source strategy policy', () => {
     ]);
   });
 
-  it('prefers TMDB-first discovery for normal and swipe solo modes', () => {
+  it('starts from the catalog for normal and swipe solo modes', () => {
     expect(
       resolveCandidateSourceStrategy({
         audience: 'solo',
         experienceMode: 'normal-match',
       }).id,
-    ).toBe('tmdb-first');
+    ).toBe('hybrid-fast');
     expect(
       resolveCandidateSourceStrategy({
         audience: 'solo',
         experienceMode: 'taste-swipe',
       }).id,
-    ).toBe('tmdb-first');
+    ).toBe('hybrid-fast');
   });
 
   it('routes duo and group audiences through compromise-aware hybrid strategy', () => {
@@ -90,7 +90,7 @@ describe('source strategy policy', () => {
       tonePreference: 'Smart',
     };
 
-    expect(resolveRecommendationSourceStrategy({ people: [person] }).id).toBe('tmdb-first');
+    expect(resolveRecommendationSourceStrategy({ people: [person] }).id).toBe('hybrid-fast');
     expect(resolveRecommendationSourceStrategy({ people: [person, person] }).id).toBe(
       'compromise-hybrid',
     );

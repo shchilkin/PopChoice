@@ -267,6 +267,7 @@ async function processInlineRecommendation(
       try {
         await markRecommendationProcessing(recommendationId);
         const result = await runRecommendationPipeline(allPeopleData, locale, {
+          surviveRankingFailure: true,
           onStageChange: async (stage) => {
             setActiveTraceAttributes({ 'recommendation.stage': stage });
             await markRecommendationStage(recommendationId, stage);

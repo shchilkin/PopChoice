@@ -57,8 +57,17 @@ describe('final recommendation guard', () => {
 
     expect(result.title).toBe('Paprika');
     expect(result.movie.id).toBe(2);
-    expect(result.description).toContain('movie memory');
+    expect(result.description).toBe('Paprika is the closest match to your answers.');
     expect(result.replacedOutOfSetTitle).toBe(true);
+  });
+
+  it('uses the strongest candidate when the model gave no answer', () => {
+    const candidates = [movie({ id: 2, name: 'Paprika', similarity: 0.93 })];
+
+    expect(resolveGuardedRecommendation(null, candidates, 'en')).toMatchObject({
+      title: 'Paprika',
+      replacedOutOfSetTitle: false,
+    });
   });
 
   it('returns localized fallback copy', () => {
@@ -70,6 +79,6 @@ describe('final recommendation guard', () => {
       'ru',
     );
 
-    expect(result.description).toContain('памяти о фильмах');
+    expect(result.description).toContain('самое близкое совпадение');
   });
 });

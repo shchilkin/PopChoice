@@ -255,8 +255,11 @@ describe('POST /api/movie-recommendation — moderation', () => {
 //   Dark Knight query  → The Dark Knight 0.61, Batman Begins 0.52, Joker 0.46
 const REALISTIC_MOVIES = [
   { similarity: 0.55 }, // direct title match
-  { similarity: 0.48 }, // strong thematic match
+  { similarity: 0.52 }, // strong thematic match
+  { similarity: 0.48 },
+  { similarity: 0.46 },
   { similarity: 0.43 }, // broad thematic match
+  { similarity: 0.41 },
   { similarity: 0.38 }, // weak match
 ];
 
@@ -885,7 +888,7 @@ describe('POST /api/movie-recommendation — TMDB fallback scoring', () => {
     expect(tmdbBatchCall).toBeDefined();
   });
 
-  it('uses TMDB retrieval for normal solo tmdb-first even when local results are strong', async () => {
+  it('ranks a thin but strong local match together with TMDB candidates', async () => {
     process.env.TMDB_API_KEY = tmdbEnv.TMDB_API_KEY;
 
     const { getDbClient } = vi.mocked(await import('@/clients/dbClient'));

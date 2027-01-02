@@ -10,7 +10,7 @@ const {
   MockWorker,
   mockRunMorePicksPipeline,
   mockStoreMorePicks,
-  mockGetMorePicksExcludeIds,
+  mockGetShownMovies,
   mockLoadRecommendationQuizData,
   mockMarkMorePicksStatus,
   mockCreateBullMQConnection,
@@ -33,7 +33,7 @@ const {
 
   const mockRunMorePicksPipeline = vi.fn();
   const mockStoreMorePicks = vi.fn();
-  const mockGetMorePicksExcludeIds = vi.fn();
+  const mockGetShownMovies = vi.fn();
   const mockLoadRecommendationQuizData = vi.fn();
   const mockMarkMorePicksStatus = vi.fn();
   // Controls whether createBullMQConnection returns a connection or null
@@ -45,7 +45,7 @@ const {
     MockWorker,
     mockRunMorePicksPipeline,
     mockStoreMorePicks,
-    mockGetMorePicksExcludeIds,
+    mockGetShownMovies,
     mockLoadRecommendationQuizData,
     mockMarkMorePicksStatus,
     mockCreateBullMQConnection,
@@ -66,7 +66,7 @@ vi.mock('@/features/recommendation/morePicksPipeline', () => ({
   runMorePicksPipeline: mockRunMorePicksPipeline,
 }));
 vi.mock('@/features/recommendation/morePicksPersistence', () => ({
-  getMorePicksExcludeIds: mockGetMorePicksExcludeIds,
+  getShownMovies: mockGetShownMovies,
   loadRecommendationQuizData: mockLoadRecommendationQuizData,
   markMorePicksStatus: mockMarkMorePicksStatus,
   storeMorePicks: mockStoreMorePicks,
@@ -119,7 +119,7 @@ describe('createMorePicksWorker', () => {
     mockCreateBullMQConnection.mockReturnValue({ host: 'localhost' });
     mockRunMorePicksPipeline.mockReset();
     mockStoreMorePicks.mockReset();
-    mockGetMorePicksExcludeIds.mockReset();
+    mockGetShownMovies.mockReset();
     mockLoadRecommendationQuizData.mockReset();
     mockMarkMorePicksStatus.mockReset();
     mockWorkerOn.mockReset();
@@ -150,7 +150,10 @@ describe('createMorePicksWorker', () => {
     const movies = [{ id: -1, name: 'Movie A', year: 2020 }];
 
     mockLoadRecommendationQuizData.mockResolvedValueOnce(quizData);
-    mockGetMorePicksExcludeIds.mockResolvedValueOnce([-321]);
+    mockGetShownMovies.mockResolvedValueOnce({
+      excludeIds: [-321],
+      excludeTitles: ['Heat'],
+    });
     mockRunMorePicksPipeline.mockResolvedValueOnce(movies);
     mockStoreMorePicks.mockResolvedValueOnce(undefined);
     mockMarkMorePicksStatus.mockResolvedValue(undefined);
@@ -161,8 +164,8 @@ describe('createMorePicksWorker', () => {
     await capturedProcessor.current!(makeJob());
 
     expect(mockMarkMorePicksStatus).toHaveBeenCalledWith('rec-uuid', 'processing');
-    expect(mockGetMorePicksExcludeIds).toHaveBeenCalledWith('rec-uuid');
-    expect(mockRunMorePicksPipeline).toHaveBeenCalledWith(quizData, [-321], 2, 'en');
+    expect(mockGetShownMovies).toHaveBeenCalledWith('rec-uuid');
+    expect(mockRunMorePicksPipeline).toHaveBeenCalledWith(quizData, [-321], 1, 'en', ['Heat']);
     expect(mockStoreMorePicks).toHaveBeenCalledWith('rec-uuid', movies);
     expect(mockMarkMorePicksStatus).toHaveBeenCalledWith('rec-uuid', 'completed');
   });
@@ -171,7 +174,7 @@ describe('createMorePicksWorker', () => {
     const pipelineError = new Error('TMDB unreachable');
 
     mockLoadRecommendationQuizData.mockResolvedValueOnce({});
-    mockGetMorePicksExcludeIds.mockResolvedValueOnce([]);
+    mockGetShownMovies.mockResolvedValueOnce({ excludeIds: [], excludeTitles: [] });
     mockRunMorePicksPipeline.mockRejectedValueOnce(pipelineError);
     mockMarkMorePicksStatus.mockResolvedValue(undefined);
 
@@ -185,7 +188,7 @@ describe('createMorePicksWorker', () => {
 
   it('keeps the slot claimed when BullMQ will retry the failed attempt', async () => {
     mockLoadRecommendationQuizData.mockResolvedValue({});
-    mockGetMorePicksExcludeIds.mockResolvedValue([]);
+    mockGetShownMovies.mockResolvedValue({ excludeIds: [], excludeTitles: [] });
     mockRunMorePicksPipeline.mockRejectedValue(new Error('TMDB unreachable'));
     mockMarkMorePicksStatus.mockResolvedValue(undefined);
 

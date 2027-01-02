@@ -220,6 +220,8 @@ export type EnhancedMovieMatch = {
   metadataQualityScore?: number;
   metadataQualityFlags?: string[];
   originalLanguage?: string | null;
+  /** TMDB genre ids; empty when the catalog row has not been matched yet. */
+  genreIds?: number[];
   voteCount?: number | null;
   popularity?: number | null;
   watchProviders?: Array<{

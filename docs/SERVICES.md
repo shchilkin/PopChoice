@@ -422,11 +422,15 @@ The recommendation feature combines local vector search with a TMDB fallback. Th
 ### How it works
 
 1. **Embed** — user quiz answers are concatenated and embedded with `text-embedding-3-large`.
-2. **Local search** — `match_movies()` returns up to 6 DB rows ordered by cosine similarity (threshold ≥ 0.1).
-3. **Quality gate** — results are split by `SIMILARITY_THRESHOLD` (0.40) into _high-quality_ and _weak_ matches.
-4. **TMDB fallback** — if fewer than `MIN_HIGH_QUALITY_LOCAL` (3) high-quality results exist, `GET /discover/movie` is called with quiz-derived params and its results fill the remaining slots.
-5. **Memory filtering** — signed-in feedback excludes watched/not-interested/recently recommended movies and down-ranks wrong-mood movies.
-6. **JIT seeding** — TMDB movies returned to the user are embedded and inserted into the DB in the background so future queries find them locally.
+2. **Local search** — `match_movies()` returns up to 50 catalog rows ordered by cosine similarity (threshold ≥ 0.1).
+3. **Filtering** — movie memory, mentioned favorites, and checkable avoids (`constraints.ts`: horror, gore, long runtime, subtitles) remove rows. One participant's avoid applies to the whole group, "subtitles" is checked only in the English locale, and rows with missing metadata are kept. If nothing is left, runtime and subtitle avoids are relaxed; genre avoids and movie memory are not.
+4. **TMDB candidates** — if fewer than `MIN_HIGH_QUALITY_LOCAL` (6) rows reach `SIMILARITY_THRESHOLD` (0.40), one `GET /discover/movie` page (20 films) is fetched with quiz-derived genres, era, and avoids. Fast Pick moods map to genres in `tmdb/genreSelection.ts`.
+5. **Joint ranking** — catalog and TMDB films are scored against the same query and sorted together. Weak matches are dropped while at least 3 good ones remain.
+6. **Final pick** — the best 12 go to the model, which picks one. If the model fails, the worker retries the job, and the last attempt uses the strongest candidate. The result shows up to 6 films.
+7. **More picks** — one more TMDB page goes through the same avoids, minus every film already shown, and the 6 closest films are added.
+8. **JIT seeding** — shortlisted TMDB films are embedded and inserted into the DB in the background so future queries find them locally.
+
+"slow pacing", "too obvious", and "too obscure" are only passed to the model, because there is no metadata to check them against.
 
 ---
 
@@ -526,12 +530,16 @@ To add or edit calibration queries, modify the `QUERIES` array in `apps/web/scri
 
 ### Constants (`apps/web/src/features/recommendation/config.ts`)
 
-| Constant                 | Value  | Purpose                                                               |
-| ------------------------ | ------ | --------------------------------------------------------------------- |
-| `SIMILARITY_THRESHOLD`   | `0.40` | Minimum cosine similarity to count as a high-quality local result     |
-| `MIN_HIGH_QUALITY_LOCAL` | `3`    | Trigger TMDB fallback when fewer than this many local results qualify |
-| `MAX_TOTAL_MOVIES`       | `6`    | Maximum movies in the final merged result set                         |
-| `MAX_JIT_SEED_MOVIES`    | `5`    | Maximum TMDB movies to JIT-seed per request                           |
+| Constant                 | Value  | Purpose                                                                 |
+| ------------------------ | ------ | ----------------------------------------------------------------------- |
+| `SIMILARITY_THRESHOLD`   | `0.40` | Minimum cosine similarity to count as a high-quality local result       |
+| `MIN_HIGH_QUALITY_LOCAL` | `6`    | Ask TMDB for candidates when fewer than this many local results qualify |
+| `LOCAL_CANDIDATE_LIMIT`  | `50`   | Rows read from the vector search                                        |
+| `TMDB_CANDIDATE_LIMIT`   | `20`   | TMDB films scored per request                                           |
+| `MAX_RANKED_CANDIDATES`  | `12`   | Candidates offered to the ranking model                                 |
+| `MIN_RESULT_MOVIES`      | `3`    | Weak matches are dropped only while this many good ones remain          |
+| `MAX_TOTAL_MOVIES`       | `6`    | Maximum movies shown in a result                                        |
+| `MAX_JIT_SEED_MOVIES`    | `5`    | Maximum TMDB movies to JIT-seed per request                             |
 
 ---
 
