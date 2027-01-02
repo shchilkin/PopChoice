@@ -169,7 +169,7 @@ Signed-in account APIs such as `/api/account` and `/api/account/movie-memory` us
 
 Redis is used for two features:
 
-- **Rate limiting** – `/api/movie-recommendation` is limited to 10 requests per minute per IP. When `REDIS_URL` is absent, rate limiting is skipped and the API fails open.
+- **Rate limiting** – `/api/movie-recommendation` is limited to 10 requests per minute per IP. When `REDIS_URL` is absent or Redis is unreachable, rate limiting is skipped and the API fails open; it resumes once Redis reconnects.
 - **BullMQ workers** – recommendation, more-picks, and TMDB seeding jobs are queued via BullMQ. When `REDIS_URL` is absent, workers are disabled and supported routes use inline or disabled fallbacks.
 
 > **Security note:** `REDIS_URL` may contain credentials (e.g. `redis://user:password@host:6379`). Store it as a secret in your deployment environment (e.g. Railway/Vercel secret, GitHub Actions secret) and never commit it to source control.

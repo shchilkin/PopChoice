@@ -20,8 +20,16 @@ export async function processMorePicksRecommendation(params: {
   slug: string;
   locale: Locale;
   quizData?: unknown;
+  /** False when the queue will retry this work, so a failure is not final yet. */
+  isFinalAttempt?: boolean;
 }): Promise<void> {
-  const { recommendationId, slug, locale, quizData: providedQuizData } = params;
+  const {
+    recommendationId,
+    slug,
+    locale,
+    quizData: providedQuizData,
+    isFinalAttempt = true,
+  } = params;
 
   await withTraceSpan(
     'recommendation.more_picks.process',
@@ -54,6 +62,16 @@ export async function processMorePicksRecommendation(params: {
           'More-picks processing completed',
         );
       } catch (err) {
+        // 'failed' makes the slot claimable again, so publishing it before the
+        // retry would let a second job run alongside this one.
+        if (!isFinalAttempt) {
+          logger.warn(
+            { err, recommendationId, slug },
+            'More-picks attempt failed; it will be retried',
+          );
+          throw err;
+        }
+
         const message = err instanceof Error ? err.message : String(err);
         logger.error({ err, recommendationId, slug }, 'More-picks processing failed');
         await markMorePicksStatus(recommendationId, 'failed', message).catch((dbErr) => {

@@ -307,7 +307,7 @@ jobs:
     if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/playwright:v1.61.0-noble
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
       options: --user 1001
     permissions:
       contents: read
@@ -346,6 +346,11 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      # No-op while the image matches the installed Playwright version. Keeps the
+      # job working when Dependabot updates the package before the image tag.
+      - name: Ensure matching Playwright browser
+        run: npx playwright install chromium
 
       - name: Prepare a11y database fixtures
         run: npm run test:e2e:setup
