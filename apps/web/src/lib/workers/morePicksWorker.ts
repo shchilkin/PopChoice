@@ -10,6 +10,8 @@ import logger from '@/lib/logger';
 import { recordQueueJobEvent } from '@/lib/metrics';
 import { withTraceSpan } from '@/lib/tracing';
 
+import { isFinalJobAttempt } from './jobAttempts';
+
 import type { MorePicksJobData, MorePicksJobName } from '@/lib/jobQueue';
 
 const MAX_ATTEMPTS = MORE_PICKS_JOB_OPTIONS.attempts;
@@ -41,7 +43,12 @@ export function createMorePicksWorker(): Worker<MorePicksJobData, void, MorePick
         },
         async () => {
           logger.info({ recommendationId, slug, jobId: job.id }, 'More-picks job started');
-          await processMorePicksRecommendation({ recommendationId, slug, locale });
+          await processMorePicksRecommendation({
+            recommendationId,
+            slug,
+            locale,
+            isFinalAttempt: isFinalJobAttempt(job),
+          });
         },
       );
     },

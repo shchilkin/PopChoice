@@ -7,6 +7,7 @@ const mockQuit = vi.fn();
 const mockClient = {
   connect: mockConnect,
   eval: mockEval,
+  on: vi.fn(),
   quit: mockQuit,
 };
 

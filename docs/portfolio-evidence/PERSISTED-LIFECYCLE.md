@@ -85,23 +85,19 @@ test-backed behavior from production evidence; no live environment was inspected
 ## Retry, failure, and fallback boundaries
 
 - **Shipped in development** — recommendation jobs use two BullMQ attempts with
-  exponential backoff starting at three seconds. Each failed attempt writes the
-  recommendation as `failed` and rethrows so BullMQ can retry. Final versus retryable
-  failures are distinguished in queue metrics/logging.
-  ([job options](../../apps/web/src/lib/jobQueue.ts#L162-L167),
-  [failure path](../../apps/web/src/lib/workers/recommendationWorker.ts#L116-L174),
-  [attempt logging](../../apps/web/src/lib/workers/recommendationWorker.ts#L205-L248))
+  exponential backoff starting at three seconds. An attempt that BullMQ will retry leaves
+  the recommendation in `processing`, so the browser keeps polling and receives the
+  recovered result. Only the last attempt writes `failed`. More-picks jobs follow the same
+  rule, which also keeps their slot claimed until the retry finishes.
+  ([job options](../../apps/web/src/lib/jobQueue.ts),
+  [failure path](../../apps/web/src/lib/workers/recommendationWorker.ts),
+  [final-attempt check](../../apps/web/src/lib/workers/jobAttempts.ts),
+  [retry test](../../apps/web/src/lib/workers/recommendationWorker.test.ts))
 
-- **Shipped in development** — the current recovery contract has a visibility gap. The
-  browser stops polling as soon as it observes `status=failed`, even though BullMQ may
-  still run its next attempt. That worker retry marks the same persisted record as
-  `processing` and can later complete it successfully. Because the browser has already
-  stopped polling, it sees the recovered result only after a reload or explicit refetch.
-  The failed-state action starts a fresh quiz; it does not retry the existing record or
-  BullMQ job.
-  ([poll stop condition](../../apps/web/src/hooks/useRecommendation.ts#L67-L85),
-  [worker retry transition](../../apps/web/src/lib/workers/recommendationWorker.ts#L116-L150),
-  [failed-result action](../../apps/web/src/app/results/%5Bid%5D/ResultsIdClient.tsx#L31-L44))
+- **Shipped in development** — the failed-state action starts a fresh quiz; it does not
+  retry the existing record or BullMQ job.
+  ([poll stop condition](../../apps/web/src/hooks/useRecommendation.ts),
+  [failed-result action](../../apps/web/src/app/results/%5Bid%5D/ResultsIdClient.tsx))
 
 - **Shipped in development, controlled capture** — the portfolio evidence path runs a
   real deterministic Duo quiz to completion, then moves the disposable persisted record

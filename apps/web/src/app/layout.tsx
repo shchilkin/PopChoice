@@ -5,6 +5,7 @@ import { BuildInfoConsole } from '../components/BuildInfoConsole';
 import { PCLayout } from '../components/PCLayout';
 import { ThemeProvider } from '../components/ThemeProvider';
 import { LanguageProvider } from '../i18n';
+import { SITE_URL } from '../lib/siteUrl';
 
 import { Providers } from './providers';
 
@@ -43,15 +44,16 @@ export const metadata: Metadata = {
   formatDetection: {
     telephone: false,
   },
-  metadataBase: new URL('https://pop-choice-beige.vercel.app'),
+  metadataBase: new URL(SITE_URL),
   alternates: {
-    canonical: '/',
+    // Relative, so every page inherits a canonical URL that points to itself.
+    canonical: './',
   },
   openGraph: {
     title: 'PopChoice - AI Movie Recommendations',
     description:
       'Discover your next favorite movie with AI-powered recommendations. Get personalized movie suggestions based on your unique preferences.',
-    url: 'https://pop-choice-beige.vercel.app',
+    url: './',
     siteName: 'PopChoice',
     locale: 'en_US',
     type: 'website',

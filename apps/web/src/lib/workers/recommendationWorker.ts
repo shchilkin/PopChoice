@@ -17,6 +17,8 @@ import logger from '@/lib/logger';
 import { recordQueueJobEvent, recordRecommendationCompletion } from '@/lib/metrics';
 import { setActiveTraceAttributes, withTraceSpan } from '@/lib/tracing';
 
+import { isFinalJobAttempt } from './jobAttempts';
+
 import type { RecommendationJobData, RecommendationJobName } from '@/lib/jobQueue';
 
 const MAX_RECOMMENDATION_ATTEMPTS = RECOMMENDATION_JOB_OPTIONS.attempts;
@@ -25,7 +27,6 @@ type RecommendationPeopleData = Extract<RecommendationJobData['quizData'], unkno
 type RecommendationWorkerJob = Job<RecommendationJobData, void, RecommendationJobName>;
 
 // Imported dynamically by startWorkers.ts.
-// fallow-ignore-next-line unused-export
 export function createRecommendationWorker(): Worker<
   RecommendationJobData,
   void,
@@ -162,6 +163,16 @@ async function failRecommendationJob(
   err: unknown,
   startTime: number,
 ) {
+  // Clients stop polling on 'failed', so an attempt that BullMQ will retry must
+  // leave the record in 'processing'.
+  if (!isFinalJobAttempt(job)) {
+    logger.warn(
+      { err, recommendationId, jobId: job.id },
+      'Recommendation job attempt failed; it will be retried',
+    );
+    return;
+  }
+
   recordRecommendationCompletionEvent('failure', startTime);
   logger.error({ err, recommendationId, jobId: job.id }, 'Recommendation job failed');
   await markRecommendationFailed(recommendationId, err);
