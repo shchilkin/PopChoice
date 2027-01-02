@@ -10,6 +10,56 @@ let redisClient: RedisClient | null = null;
 // Reset to null on failure so the next request can retry.
 let initPromise: Promise<RedisClient | null> | null = null;
 
+const CONNECT_TIMEOUT_MS = 2_000;
+const COMMAND_TIMEOUT_MS = 1_000;
+const MAX_RECONNECT_DELAY_MS = 3_000;
+
+function createRateLimitClient(url: string): RedisClient {
+  let hasConnected = false;
+
+  const client = createClient({
+    url,
+    // Reject commands while disconnected instead of queueing them, so requests
+    // fail open during an outage rather than waiting for Redis to come back.
+    disableOfflineQueue: true,
+    socket: {
+      connectTimeout: CONNECT_TIMEOUT_MS,
+      // The first connection must reject so the caller can fail open. Once
+      // connected, keep retrying in the background.
+      reconnectStrategy: (retries) =>
+        hasConnected ? Math.min((retries + 1) * 100, MAX_RECONNECT_DELAY_MS) : false,
+    },
+  });
+
+  client.on('ready', () => {
+    hasConnected = true;
+  });
+  // Required: without a listener, a dropped connection becomes an uncaught
+  // exception and node-redis never reconnects.
+  client.on('error', (error) => {
+    logger.error({ err: error }, 'Rate limiter Redis client error');
+  });
+
+  return client;
+}
+
+/** Bounds a command on a connection that is open but no longer responding. */
+async function withCommandTimeout<T>(command: Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`Redis did not respond within ${COMMAND_TIMEOUT_MS} ms`)),
+      COMMAND_TIMEOUT_MS,
+    );
+  });
+
+  try {
+    return await Promise.race([command, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function doInitialize(): Promise<RedisClient | null> {
   return (async () => {
     const redisUrl = process.env.REDIS_URL;
@@ -19,7 +69,7 @@ function doInitialize(): Promise<RedisClient | null> {
     }
 
     try {
-      const client = createClient({ url: redisUrl });
+      const client = createRateLimitClient(redisUrl);
       await client.connect();
       redisClient = client;
       logger.info('Rate limiter initialized with Redis');
@@ -86,8 +136,9 @@ export async function applyRateLimit(
     // but guard anyway). The script returns {count, remaining_ttl} so
     // Retry-After reflects the actual remaining window rather than always
     // the full window.
-    const [count, ttl] = (await client.eval(
-      `
+    const [count, ttl] = (await withCommandTimeout(
+      client.eval(
+        `
         local current = redis.call('INCR', KEYS[1])
         local remaining = redis.call('TTL', KEYS[1])
         if remaining < 0 then
@@ -96,10 +147,11 @@ export async function applyRateLimit(
         end
         return {current, remaining}
       `,
-      {
-        keys: [key],
-        arguments: [String(RATE_LIMIT_WINDOW_SECONDS)],
-      },
+        {
+          keys: [key],
+          arguments: [String(RATE_LIMIT_WINDOW_SECONDS)],
+        },
+      ),
     )) as [number, number];
 
     if (count > RATE_LIMIT) {
@@ -131,8 +183,13 @@ export async function closeRateLimiter(): Promise<void> {
 
   try {
     if (client) {
-      await client.quit();
+      await withCommandTimeout(client.quit());
     }
+  } catch (error) {
+    // Redis is unreachable or not answering, so drop the socket. This also stops
+    // the background reconnect loop.
+    client?.destroy();
+    throw error;
   } finally {
     redisClient = null;
     initPromise = null;
