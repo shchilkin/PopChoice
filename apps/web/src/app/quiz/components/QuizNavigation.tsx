@@ -52,7 +52,7 @@ export function QuizNavigation({
   });
 
   return (
-    <div className="px-5 py-6 max-w-xl mx-auto w-full flex gap-3">
+    <div className="sticky bottom-0 z-10 mx-auto flex w-full max-w-xl gap-3 bg-[var(--pc-bg)] px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:py-6">
       <button
         onClick={onBack}
         className="flex items-center gap-1.5 px-5 py-3.5 rounded-2xl text-sm transition-all duration-200"
@@ -68,10 +68,10 @@ export function QuizNavigation({
       <button
         onClick={onNext}
         disabled={nextButton.disabled}
-        className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm transition-all duration-200 active:scale-[0.98]"
+        className="min-w-0 flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl text-sm transition-all duration-200 active:scale-[0.98]"
         style={nextButton.style}
       >
-        {nextButton.label}
+        <span className="truncate">{nextButton.label}</span>
         {nextButton.showChevron && <ChevronRight size={16} />}
       </button>
     </div>

@@ -27,7 +27,7 @@ export function AudienceChoiceButton({
     <button
       type="button"
       onClick={onClick}
-      className="flex items-center gap-5 rounded-2xl p-5 text-left transition-all duration-200 active:scale-[0.98]"
+      className="flex items-center gap-3 rounded-2xl p-4 sm:gap-5 sm:p-5 text-left transition-all duration-200 active:scale-[0.98]"
       style={{
         background: 'var(--pc-surface)',
         border: '1px solid var(--pc-bd2)',
@@ -51,7 +51,7 @@ export function AudienceChoiceButton({
         <span className="block" style={{ color: 'var(--pc-t1)', fontWeight: 600 }}>
           {title}
         </span>
-        <span className="block" style={{ color: 'var(--pc-t4)', fontSize: '0.85rem' }}>
+        <span className="mt-1 block" style={{ color: 'var(--pc-chip-text)', fontSize: '0.85rem' }}>
           {description}
         </span>
       </span>

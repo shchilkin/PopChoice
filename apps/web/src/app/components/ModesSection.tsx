@@ -1,7 +1,6 @@
 'use client';
 
 import { Clock3, SlidersHorizontal, UsersRound } from 'lucide-react';
-import { motion } from 'motion/react';
 
 import { useLanguage } from '@/i18n';
 import { palette } from '@/styles/designTokens';
@@ -46,7 +45,6 @@ export function ModesSection() {
               color={MODE_COLORS[index]}
               copy={mode}
               icon={MODE_ICONS[index]}
-              index={index}
             />
           ))}
         </div>
@@ -59,26 +57,19 @@ function ModePanel({
   color,
   copy,
   icon,
-  index,
 }: {
   color: string;
   copy: { desc: string; title: string };
   icon: ElementType;
-  index: number;
 }) {
   const Icon = icon;
-  const isFeatured = index === 1;
 
   return (
-    <motion.article
-      initial={false}
-      whileHover={{ y: -4 }}
-      transition={{ duration: 0.2, ease: 'easeOut' }}
+    <article
       className="rounded-xl p-5"
       style={{
-        background: isFeatured ? `${color}12` : 'var(--pc-surface)',
-        border: `1px solid ${isFeatured ? `${color}35` : 'var(--pc-bd1)'}`,
-        minHeight: isFeatured ? '13rem' : '11rem',
+        background: 'var(--pc-surface)',
+        border: '1px solid var(--pc-bd1)',
       }}
     >
       <div
@@ -90,7 +81,9 @@ function ModePanel({
       <h3 className="mb-2 text-base font-semibold" style={{ color: 'var(--pc-t1)' }}>
         {copy.title}
       </h3>
-      <p style={{ color: 'var(--pc-t3)', fontSize: '0.86rem', lineHeight: 1.65 }}>{copy.desc}</p>
-    </motion.article>
+      <p style={{ color: 'var(--pc-chip-text)', fontSize: '0.86rem', lineHeight: 1.65 }}>
+        {copy.desc}
+      </p>
+    </article>
   );
 }

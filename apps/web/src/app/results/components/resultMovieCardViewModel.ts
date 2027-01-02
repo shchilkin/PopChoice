@@ -12,7 +12,6 @@ export interface ResultMovieMetaItem {
 }
 
 export interface ResultMovieCardViewModel {
-  aiPickLabel: string;
   description: string;
   duration: number;
   durationWithUnit: string;
@@ -72,7 +71,6 @@ export function buildResultMovieCardViewModel(
   const title = movie.localizedName ?? movie.name;
 
   return {
-    aiPickLabel: copy.aiPick,
     description: movie.description ?? '',
     duration,
     durationShort,
