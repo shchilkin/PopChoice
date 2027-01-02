@@ -21,7 +21,9 @@ import { SmallSuggestionCard } from './SmallSuggestionCard';
 import type { MovieRecommendation } from '@/utils/client';
 
 type CarouselDirection = 'left' | 'right';
-type MorePicksViewState = 'completed' | 'empty' | 'stalled' | 'loading' | 'ready';
+/** Why more picks cannot be requested for this result right now. */
+export type MorePicksUnavailable = 'empty' | 'daily-limit' | 'failed';
+type MorePicksViewState = 'completed' | 'empty' | 'daily-limit' | 'stalled' | 'loading' | 'ready';
 type MorePicksStatusIcon = 'check' | 'clock' | 'empty';
 type MorePicksStatusTone = 'muted' | 'success' | 'warning';
 
@@ -404,15 +406,16 @@ function getMorePicksViewState({
   isFetchingMore,
   morePicksStatus,
   morePicksTimedOut,
-  noMorePicks,
+  morePicksUnavailable,
 }: {
   isFetchingMore: boolean;
   morePicksStatus?: string | null;
   morePicksTimedOut?: boolean;
-  noMorePicks: boolean;
+  morePicksUnavailable: MorePicksUnavailable | null;
 }): MorePicksViewState {
   const orderedStates: [boolean, MorePicksViewState][] = [
-    [noMorePicks, 'empty'],
+    [morePicksUnavailable === 'empty', 'empty'],
+    [morePicksUnavailable === 'daily-limit', 'daily-limit'],
     [morePicksStatus === 'completed', 'completed'],
     [Boolean(morePicksTimedOut), 'stalled'],
     [isMorePicksLoading(isFetchingMore, morePicksStatus), 'loading'],
@@ -510,6 +513,9 @@ function getMorePicksStaticContent(
       <MorePicksStatusMessage icon="check" label={results.morePicksCompleted} tone="success" />
     ),
     empty: <MorePicksStatusMessage icon="empty" label={results.morePicksEmpty} tone="muted" />,
+    'daily-limit': (
+      <MorePicksStatusMessage icon="clock" label={results.morePicksDailyLimit} tone="muted" />
+    ),
     stalled: (
       <MorePicksStatusMessage icon="clock" label={results.morePicksStalled} tone="warning" />
     ),
@@ -524,14 +530,14 @@ function MorePicksControl({
   isFetchingMore,
   morePicksStatus,
   morePicksTimedOut,
-  noMorePicks,
+  morePicksUnavailable,
   onMorePicks,
   results,
 }: {
   isFetchingMore: boolean;
   morePicksStatus?: string | null;
   morePicksTimedOut?: boolean;
-  noMorePicks: boolean;
+  morePicksUnavailable: MorePicksUnavailable | null;
   onMorePicks: () => Promise<void>;
   results: ReturnType<typeof useLanguage>['t']['results'];
 }) {
@@ -539,7 +545,7 @@ function MorePicksControl({
     isFetchingMore,
     morePicksStatus,
     morePicksTimedOut,
-    noMorePicks,
+    morePicksUnavailable,
   });
   const staticContent = getMorePicksStaticContent(viewState, results);
 
@@ -561,8 +567,8 @@ function MorePicksControl({
           >
             {results.morePicksTitle}
           </p>
-          <p className="mt-1 text-sm" style={{ color: 'var(--pc-chip-text)' }}>
-            {results.morePicksHint}
+          <p role="status" className="mt-1 text-sm" style={{ color: 'var(--pc-chip-text)' }}>
+            {morePicksUnavailable === 'failed' ? results.morePicksFailed : results.morePicksHint}
           </p>
         </div>
         <MorePicksButton
@@ -583,7 +589,7 @@ export function TmdbSuggestionsSection({
   morePicksStatus,
   morePicksTimedOut,
   movies,
-  noMorePicks,
+  morePicksUnavailable,
   onMorePicks,
   onToggleSuggestion,
   tmdbCarouselRef,
@@ -594,7 +600,7 @@ export function TmdbSuggestionsSection({
   morePicksStatus?: string | null;
   morePicksTimedOut?: boolean;
   movies: MovieRecommendation[];
-  noMorePicks: boolean;
+  morePicksUnavailable: MorePicksUnavailable | null;
   onMorePicks: () => Promise<void>;
   onToggleSuggestion: (id: number) => void;
   tmdbCarouselRef: RefObject<HTMLDivElement | null>;
@@ -629,7 +635,7 @@ export function TmdbSuggestionsSection({
         isFetchingMore={isFetchingMore}
         morePicksStatus={morePicksStatus}
         morePicksTimedOut={morePicksTimedOut}
-        noMorePicks={noMorePicks}
+        morePicksUnavailable={morePicksUnavailable}
         onMorePicks={onMorePicks}
         results={t.results}
       />

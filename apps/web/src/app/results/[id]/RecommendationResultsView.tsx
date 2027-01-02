@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/Button';
 import { useLanguage } from '@/i18n';
 import { getCsrfToken } from '@/lib/csrfClient';
+import { isDailyLimitResponse } from '@/lib/dailyLimitCode';
 import { navigateToFreshQuiz } from '@/lib/quizNavigation';
 import { type MovieRecommendation } from '@/utils/client';
 
@@ -26,6 +27,7 @@ import {
   type ShareState,
 } from '../components';
 
+import type { MorePicksUnavailable } from '../components/SuggestionSections';
 import type { GroupResultInsights } from '@/features/recommendation/groupResultInsights';
 import type { RecommendationResultSignals } from '@/lib/db/recommendations';
 
@@ -37,7 +39,7 @@ type AudienceCopy = {
   decisionNoteTemplate: string;
 };
 
-type MorePicksResult = 'requested' | 'empty' | 'ignored';
+type MorePicksResult = 'requested' | MorePicksUnavailable;
 
 function getAudienceCopy({
   hasActorSignal,
@@ -102,7 +104,8 @@ async function requestMorePicks(recommendationSlug: string): Promise<MorePicksRe
 
   if (res.ok) return 'requested';
   if (res.status === 409) return 'empty';
-  return 'ignored';
+  if (await isDailyLimitResponse(res)) return 'daily-limit';
+  return 'failed';
 }
 
 function getMorePicksSlug(isFetchingMore: boolean, recommendationSlug?: string) {
@@ -118,31 +121,29 @@ async function notifyMorePicksRequested(callback?: () => Promise<unknown>) {
 async function applyMorePicksResult({
   onMorePicksRequested,
   result,
-  setNoMorePicks,
+  setMorePicksUnavailable,
 }: {
   onMorePicksRequested?: () => Promise<unknown>;
   result: MorePicksResult;
-  setNoMorePicks: (value: boolean) => void;
+  setMorePicksUnavailable: (value: MorePicksUnavailable | null) => void;
 }) {
   if (result === 'requested') {
     await notifyMorePicksRequested(onMorePicksRequested);
   }
-  if (result === 'empty') {
-    setNoMorePicks(true);
-  }
+  setMorePicksUnavailable(result === 'requested' ? null : result);
 }
 
 async function requestAndApplyMorePicks({
   onMorePicksRequested,
   recommendationSlug,
-  setNoMorePicks,
+  setMorePicksUnavailable,
 }: {
   onMorePicksRequested?: () => Promise<unknown>;
   recommendationSlug: string;
-  setNoMorePicks: (value: boolean) => void;
+  setMorePicksUnavailable: (value: MorePicksUnavailable | null) => void;
 }) {
-  const result = await requestMorePicks(recommendationSlug);
-  await applyMorePicksResult({ onMorePicksRequested, result, setNoMorePicks });
+  const result = await requestMorePicks(recommendationSlug).catch((): MorePicksResult => 'failed');
+  await applyMorePicksResult({ onMorePicksRequested, result, setMorePicksUnavailable });
 }
 
 async function submitRecommendationFeedback({
@@ -209,13 +210,14 @@ function isMorePicksAlreadyClaimed(morePicksStatus?: string | null) {
 function canRequestResultFollowUp({
   isFetchingMore,
   morePicksStatus,
-  noMorePicks,
+  morePicksUnavailable,
 }: {
   isFetchingMore: boolean;
   morePicksStatus?: string | null;
-  noMorePicks: boolean;
+  morePicksUnavailable: MorePicksUnavailable | null;
 }) {
-  if (isFetchingMore || noMorePicks) return false;
+  if (isFetchingMore) return false;
+  if (morePicksUnavailable && morePicksUnavailable !== 'failed') return false;
   return !isMorePicksAlreadyClaimed(morePicksStatus);
 }
 
@@ -371,7 +373,9 @@ function useMorePicks({
   recommendationSlug?: string;
 }) {
   const [isFetchingMore, setIsFetchingMore] = useState(false);
-  const [noMorePicks, setNoMorePicks] = useState(false);
+  const [morePicksUnavailable, setMorePicksUnavailable] = useState<MorePicksUnavailable | null>(
+    null,
+  );
 
   const handleMorePicks = useCallback(async () => {
     const slug = getMorePicksSlug(isFetchingMore, recommendationSlug);
@@ -380,26 +384,32 @@ function useMorePicks({
     await requestAndApplyMorePicks({
       onMorePicksRequested,
       recommendationSlug: slug,
-      setNoMorePicks,
+      setMorePicksUnavailable,
     }).finally(() => setIsFetchingMore(false));
   }, [isFetchingMore, recommendationSlug, onMorePicksRequested]);
 
   const requestFollowUpPicks = async (slug: string) => {
     setIsFetchingMore(true);
     const result = await requestMorePicks(slug)
-      .catch((): MorePicksResult => 'ignored')
+      .catch((): MorePicksResult => 'failed')
       .finally(() => setIsFetchingMore(false));
-    await applyMorePicksResult({ onMorePicksRequested, result, setNoMorePicks });
+    await applyMorePicksResult({ onMorePicksRequested, result, setMorePicksUnavailable });
     return result;
   };
 
   const canRequestFollowUp = canRequestResultFollowUp({
     isFetchingMore,
     morePicksStatus,
-    noMorePicks,
+    morePicksUnavailable,
   });
 
-  return { canRequestFollowUp, handleMorePicks, isFetchingMore, noMorePicks, requestFollowUpPicks };
+  return {
+    canRequestFollowUp,
+    handleMorePicks,
+    isFetchingMore,
+    morePicksUnavailable,
+    requestFollowUpPicks,
+  };
 }
 
 function useResultFeedback({
@@ -498,8 +508,13 @@ export function RecommendationResultsView({
   const [activeSuggestion, setActiveSuggestion] = useState<number | null>(null);
   const [shareState, setShareState] = useState<ShareState>('idle');
   const tmdbCarouselRef = useRef<HTMLDivElement>(null);
-  const { canRequestFollowUp, handleMorePicks, isFetchingMore, noMorePicks, requestFollowUpPicks } =
-    useMorePicks({ morePicksStatus, onMorePicksRequested, recommendationSlug });
+  const {
+    canRequestFollowUp,
+    handleMorePicks,
+    isFetchingMore,
+    morePicksUnavailable,
+    requestFollowUpPicks,
+  } = useMorePicks({ morePicksStatus, onMorePicksRequested, recommendationSlug });
   const {
     activeFollowUp,
     feedbackState,
@@ -615,7 +630,7 @@ export function RecommendationResultsView({
         morePicksStatus={morePicksStatus}
         morePicksTimedOut={morePicksTimedOut}
         movies={tmdbOtherMovies}
-        noMorePicks={noMorePicks}
+        morePicksUnavailable={morePicksUnavailable}
         onMorePicks={handleMorePicks}
         onToggleSuggestion={toggleSuggestion}
         tmdbCarouselRef={tmdbCarouselRef}

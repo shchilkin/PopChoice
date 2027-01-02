@@ -282,6 +282,10 @@ export const en = {
       'Something interrupted the handoff to recommendations. Your answers are still here, so you can try again or adjust the last step.',
     submitFailedRetry: 'Try again',
     submitFailedBack: 'Back to quiz',
+    dailyLimitTitle: 'That’s all for today',
+    dailyLimitBody:
+      'Every recommendation uses a paid AI model, so PopChoice has a daily limit. Your limit or the site’s limit is used up. Come back tomorrow, or browse the movies we already have.',
+    dailyLimitBrowse: 'Browse movies',
     queuedLabel: 'Warming up the projector',
     realProgressLabel: 'Building your shortlist',
     stages: {
@@ -460,6 +464,8 @@ export const en = {
     morePicksButton: 'Show more picks',
     morePicksLoading: 'Building more picks…',
     morePicksEmpty: 'No more picks available right now.',
+    morePicksFailed: 'We could not get more picks. Try again in a few minutes.',
+    morePicksDailyLimit: 'Today’s limit for new picks is used up. Come back tomorrow.',
     morePicksStalled: 'Still working in the background. Refresh in a moment to check the batch.',
     morePicksCompleted: 'New options are ready above — compare them with the main pick.',
   },

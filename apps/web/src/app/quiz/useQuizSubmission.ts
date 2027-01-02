@@ -3,10 +3,13 @@
 import { useCallback, useEffect, useRef } from 'react';
 
 import { getCsrfToken } from '@/lib/csrfClient';
+import { isDailyLimitResponse } from '@/lib/dailyLimitCode';
 
 import { toApiFormat, toFastPickApiFormat } from './constants';
 
 import type { PersonAnswers } from './types';
+
+export type SubmitFailureReason = 'daily-limit';
 
 type ExperienceMode = 'fast-pick' | 'normal-match';
 
@@ -14,7 +17,7 @@ type SubmissionArgs = {
   experienceMode: ExperienceMode;
   isFastFlow: boolean;
   mode: 'solo' | 'group';
-  onFailure: () => void;
+  onFailure: (reason?: SubmitFailureReason) => void;
   onSuccess: (id: string) => void;
   people: PersonAnswers[];
   resetSubmitting: () => void;
@@ -78,14 +81,15 @@ async function handleSubmissionResponse({
   resetSubmitting,
   res,
 }: {
-  onFailure: () => void;
+  onFailure: (reason?: SubmitFailureReason) => void;
   onSuccess: (id: string) => void;
   resetSubmitting: () => void;
   res: Response;
 }) {
   if (!res.ok) {
+    const reason = (await isDailyLimitResponse(res)) ? 'daily-limit' : undefined;
     resetSubmitting();
-    onFailure();
+    onFailure(reason);
     return;
   }
 
@@ -135,7 +139,7 @@ export function useQuizSubmission({
   isFastFlow: boolean;
   isSubmitting: boolean;
   mode: 'solo' | 'group';
-  onFailure: () => void;
+  onFailure: (reason?: SubmitFailureReason) => void;
   onSuccess: (id: string) => void;
   people: PersonAnswers[];
   youLabel: string;

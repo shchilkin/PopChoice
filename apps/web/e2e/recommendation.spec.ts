@@ -318,3 +318,38 @@ test('mobile Fast Pick keeps actions visible and focuses the next question', asy
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await expect(next).toBeInViewport({ ratio: 1 });
 });
+
+const dailyLimitResponse = {
+  status: 429,
+  json: { error: 'Daily recommendation limit reached', code: 'DAILY_LIMIT_REACHED' },
+};
+
+test('explains the daily limit instead of offering a retry', async ({ page }) => {
+  await page.route('**/api/recommendations', (route) => route.fulfill(dailyLimitResponse));
+  await page.goto('/quiz');
+  await page.getByRole('button', { name: /Fast Pick/ }).click();
+  await page.getByRole('button', { name: /Just me/ }).click();
+  await completeFastPickQuestions(page);
+
+  await expect(page.getByRole('heading', { name: 'That’s all for today' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Browse movies' }).click();
+  await expect(page).toHaveURL(/\/available-movies/);
+});
+
+test('explains why more picks are unavailable', async ({ page }) => {
+  const responses = [{ status: 503, json: { error: 'Unavailable' } }, dailyLimitResponse];
+  await page.route('**/api/recommendations/*/more-picks', (route) =>
+    route.fulfill(responses.shift()),
+  );
+  await page.goto('/quiz');
+  await page.getByRole('button', { name: /Fast Pick/ }).click();
+  await page.getByRole('button', { name: /Just me/ }).click();
+  await completeFastPickQuestions(page);
+  await expectDeterministicSoloResults(page);
+
+  await page.getByRole('button', { name: 'Show more picks' }).click();
+  await expect(page.getByText(/could not get more picks/)).toBeVisible();
+  await page.getByRole('button', { name: 'Show more picks' }).click();
+  await expect(page.getByText(/limit for new picks is used up/)).toBeVisible();
+});

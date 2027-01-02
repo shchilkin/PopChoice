@@ -3,6 +3,7 @@ import z from 'zod';
 
 import { runMorePicksPipeline } from '@/features/recommendation/morePicksPipeline';
 import { morePicksPersonFormDataSchema } from '@/features/recommendation/morePicksSchemas';
+import { consumeDailyAIRequest } from '@/lib/dailyLimit';
 import { parseLocaleFromRequest } from '@/lib/locale';
 import { isOpenAITimeoutError } from '@/lib/openaiTimeout';
 import { applyRateLimit } from '@/lib/rateLimit';
@@ -14,7 +15,10 @@ import {
 import { withAuth } from '@/lib/withAuth';
 
 const requestBodySchema = z.object({
-  quizData: z.union([morePicksPersonFormDataSchema, z.array(morePicksPersonFormDataSchema).min(1)]),
+  quizData: z.union([
+    morePicksPersonFormDataSchema,
+    z.array(morePicksPersonFormDataSchema).min(1).max(10),
+  ]),
   /** TMDB discover page number (2 = first "more" page, since page 1 was used in main route). */
   page: z.number().int().min(2).max(10).optional().default(2),
   /** Negative IDs of TMDB movies already shown to the user; used to deduplicate. */
@@ -23,7 +27,7 @@ const requestBodySchema = z.object({
   excludeTitles: z.array(z.string().max(300)).max(100).optional().default([]),
 });
 
-async function postHandler(req: NextRequest): Promise<Response> {
+async function postHandler(req: NextRequest, clientId: string): Promise<Response> {
   const rateLimitResponse = await applyRateLimit(req);
   if (rateLimitResponse) return rateLimitResponse;
 
@@ -33,6 +37,9 @@ async function postHandler(req: NextRequest): Promise<Response> {
 
     const locale = parseLocaleFromRequest(req);
     const { quizData, page, excludeIds, excludeTitles } = await parseMorePicksRequest(req);
+    const dailyLimitResponse = await consumeDailyAIRequest(req, clientId);
+    if (dailyLimitResponse) return dailyLimitResponse;
+
     const movies = await runMorePicksPipeline(quizData, excludeIds, page, locale, excludeTitles);
     return NextResponse.json({ movies });
   } catch (error) {

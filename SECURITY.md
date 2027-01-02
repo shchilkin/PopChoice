@@ -111,6 +111,7 @@ This document outlines the security measures and vulnerability management for th
 
 - [x] Input validation (Zod schema + prompt injection detection + OpenAI Moderation API + LLM content judge)
 - [x] Rate limiting (Redis-backed, 10 req/min per IP; requires `REDIS_URL`)
+- [x] Daily limit on paid AI requests (200 per site, 10 per visitor; fails closed in production, shared with `/api/recommendations` and both more-picks routes)
 - [ ] Error sanitization
 - [x] Request size limits (16 KiB JSON body cap)
 - [x] Timeout configuration (per-call OpenAI timeout options with `AbortSignal`; OpenAI timeout failures return 504)

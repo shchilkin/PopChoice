@@ -1,11 +1,19 @@
 'use client';
 
+import Link from 'next/link';
+
 import { useLanguage } from '@/i18n';
 
+const PRIMARY_CLASS =
+  'rounded-full px-5 py-3 font-semibold transition-transform hover:scale-[1.01]';
+const PRIMARY_STYLE = { background: 'var(--pc-cta)', color: 'var(--pc-cta-text)' };
+
 export function QuizSubmitFailedState({
+  dailyLimitReached = false,
   onBack,
   onRetry,
 }: {
+  dailyLimitReached?: boolean;
   onBack: () => void;
   onRetry: () => void;
 }) {
@@ -13,7 +21,7 @@ export function QuizSubmitFailedState({
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center px-5 min-h-[80vh]">
-      <div className="max-w-sm w-full text-center">
+      <div role="alert" className="max-w-sm w-full text-center">
         <p
           className="mb-3"
           style={{
@@ -36,23 +44,21 @@ export function QuizSubmitFailedState({
             color: 'var(--pc-t1)',
           }}
         >
-          {t.loading.submitFailedTitle}
+          {dailyLimitReached ? t.loading.dailyLimitTitle : t.loading.submitFailedTitle}
         </h2>
         <p className="mb-6" style={{ color: 'var(--pc-t2)', fontSize: '0.92rem', lineHeight: 1.6 }}>
-          {t.loading.submitFailedBody}
+          {dailyLimitReached ? t.loading.dailyLimitBody : t.loading.submitFailedBody}
         </p>
         <div className="flex flex-col gap-3">
-          <button
-            type="button"
-            onClick={onRetry}
-            className="rounded-full px-5 py-3 font-semibold transition-transform hover:scale-[1.01]"
-            style={{
-              background: 'var(--pc-cta)',
-              color: 'var(--pc-cta-text)',
-            }}
-          >
-            {t.loading.submitFailedRetry}
-          </button>
+          {dailyLimitReached ? (
+            <Link href="/available-movies" className={PRIMARY_CLASS} style={PRIMARY_STYLE}>
+              {t.loading.dailyLimitBrowse}
+            </Link>
+          ) : (
+            <button type="button" onClick={onRetry} className={PRIMARY_CLASS} style={PRIMARY_STYLE}>
+              {t.loading.submitFailedRetry}
+            </button>
+          )}
           <button
             type="button"
             onClick={onBack}

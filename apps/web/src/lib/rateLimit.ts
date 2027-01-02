@@ -44,7 +44,7 @@ function createRateLimitClient(url: string): RedisClient {
 }
 
 /** Bounds a command on a connection that is open but no longer responding. */
-async function withCommandTimeout<T>(command: Promise<T>): Promise<T> {
+export async function withCommandTimeout<T>(command: Promise<T>): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(
@@ -83,7 +83,7 @@ function doInitialize(): Promise<RedisClient | null> {
   })();
 }
 
-function getRedisClient(): Promise<RedisClient | null> {
+export function getRedisClient(): Promise<RedisClient | null> {
   if (redisClient) return Promise.resolve(redisClient);
   if (!initPromise) initPromise = doInitialize();
   return initPromise;

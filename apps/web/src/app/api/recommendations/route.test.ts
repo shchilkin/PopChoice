@@ -14,6 +14,14 @@ vi.mock('@/lib/rateLimit', () => ({
   applyRateLimit: vi.fn(() => Promise.resolve(null)),
 }));
 
+const mockConsumeDailyAIRequest = vi.fn<() => Promise<Response | null>>(() =>
+  Promise.resolve(null),
+);
+
+vi.mock('@/lib/dailyLimit', () => ({
+  consumeDailyAIRequest: () => mockConsumeDailyAIRequest(),
+}));
+
 const mockGetRecommendationInputBlock = vi.fn<(allPeopleData: unknown[]) => Promise<null>>(() =>
   Promise.resolve(null),
 );
@@ -120,12 +128,23 @@ describe('POST /api/recommendations', () => {
     );
   });
 
+  it('calls no AI model once the daily limit is used up', async () => {
+    mockConsumeDailyAIRequest.mockResolvedValueOnce(new Response(null, { status: 429 }));
+
+    const response = await POST(makeRequest());
+
+    expect(response.status).toBe(429);
+    expect(mockGetRecommendationInputBlock).not.toHaveBeenCalled();
+    expect(mockCreateAndStartRecommendation).not.toHaveBeenCalled();
+  });
+
   it('skips AI moderation when deterministic e2e recommendations are enabled', async () => {
     mockUsesDeterministicE2ERecommendations.mockReturnValue(true);
 
     const response = await POST(makeRequest());
 
     expect(response.status).toBe(201);
+    expect(mockConsumeDailyAIRequest).not.toHaveBeenCalled();
     expect(mockGetRecommendationInputBlock).not.toHaveBeenCalled();
     expect(mockCreateAndStartRecommendation).toHaveBeenCalledWith(
       expect.anything(),
