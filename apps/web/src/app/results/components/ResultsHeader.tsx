@@ -61,10 +61,6 @@ function formatAudienceSubtitle({
     .replace('{count}', formattedCount);
 }
 
-function AudienceBadgeIcon({ isGroupResult }: { isGroupResult: boolean }) {
-  return isGroupResult ? <Users size={11} /> : <Sparkles size={11} />;
-}
-
 function ShareResultButton({
   onShare,
   shareState,
@@ -81,7 +77,7 @@ function ShareResultButton({
     <button
       type="button"
       onClick={() => void onShare()}
-      className="inline-flex items-center gap-2 rounded-full px-4 py-2 transition-colors duration-200 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pc-gold)]"
+      className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 py-2 transition-colors duration-200 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pc-gold)]"
       style={{
         ...chipButtonStyle[shareState],
         fontSize: '0.78rem',
@@ -105,7 +101,7 @@ function SaveCollectionButton({
     return (
       <Link
         href="/account"
-        className="inline-flex items-center gap-2 rounded-full px-4 py-2 transition-colors duration-200 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pc-gold)]"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 py-2 transition-colors duration-200 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pc-gold)]"
         style={{
           background: 'var(--pc-chip-selected-bg)',
           border: '1px solid var(--pc-chip-selected-bd)',
@@ -123,7 +119,7 @@ function SaveCollectionButton({
   return (
     <Link
       href="/login"
-      className="inline-flex items-center gap-2 rounded-full px-4 py-2 transition-colors duration-200 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pc-gold)]"
+      className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 py-2 transition-colors duration-200 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pc-gold)]"
       style={{
         background: 'var(--pc-chip-bg)',
         border: '1px solid var(--pc-chip-bd)',
@@ -203,7 +199,7 @@ export function ResultsDecisionNoteCard({
         <div>
           <div
             className="uppercase tracking-widest"
-            style={{ color: 'var(--pc-gold-text)', fontSize: '0.62rem' }}
+            style={{ color: 'var(--pc-gold-text)', fontSize: '0.75rem' }}
           >
             {results.decisionNoteLabel}
           </div>
@@ -234,22 +230,18 @@ export function ResultsDecisionNoteCard({
 }
 
 export function ResultsHeader({
-  audienceBadge,
   audienceTitle,
   audienceSubtitle,
   dbMovieCount,
-  isGroupResult,
   isSharedResult,
   onShare,
   peopleCount,
   shareState,
   viewerCanRate,
 }: {
-  audienceBadge: string;
   audienceTitle: string;
   audienceSubtitle: string;
   dbMovieCount?: number;
-  isGroupResult: boolean;
   isSharedResult: boolean;
   onShare: () => Promise<void>;
   peopleCount: number;
@@ -269,40 +261,26 @@ export function ResultsHeader({
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
-      className="mb-8 text-center"
+      className="mb-5 flex flex-wrap items-center justify-between gap-3"
     >
-      <div
-        className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs mb-4 uppercase tracking-widest"
-        style={{
-          background: 'var(--pc-gold-subtle)',
-          border: '1px solid',
-          borderColor: 'var(--pc-gold-bd-subtle)',
-          color: 'var(--pc-gold-text)',
-        }}
-      >
-        <AudienceBadgeIcon isGroupResult={isGroupResult} />
-        {audienceBadge}
+      <div className="min-w-0">
+        <h1
+          className="text-balance"
+          style={{
+            fontFamily: "var(--font-oswald), 'Oswald', sans-serif",
+            fontWeight: '600',
+            textTransform: 'uppercase',
+            fontSize: 'clamp(1.5rem, 5vw, 2rem)',
+            letterSpacing: '0.04em',
+            color: 'var(--pc-t1)',
+            lineHeight: 1.15,
+          }}
+        >
+          {audienceTitle}
+        </h1>
+        <p className="mt-1 text-sm text-[var(--pc-chip-text)]">{subtitle}</p>
       </div>
-      <h1
-        style={{
-          fontFamily: "var(--font-oswald), 'Oswald', sans-serif",
-          fontWeight: '600',
-          textTransform: 'uppercase',
-          fontSize: 'clamp(1.8rem, 5vw, 2.8rem)',
-          letterSpacing: '0.05em',
-          color: 'var(--pc-t1)',
-          lineHeight: 1.1,
-        }}
-      >
-        {audienceTitle}
-      </h1>
-      <p className="mt-2" style={{ color: 'var(--pc-t3)', fontSize: '0.88rem' }}>
-        {subtitle}
-      </p>
-      <p className="mx-auto mt-4 max-w-xl" style={{ color: 'var(--pc-t4)', fontSize: '0.8rem' }}>
-        {t.results.collectionMomentHint}
-      </p>
-      <div className="mt-5 flex flex-wrap justify-center gap-3">
+      <div className="flex flex-wrap gap-2">
         <SaveCollectionButton results={t.results} viewerCanRate={viewerCanRate} />
         <ShareResultButton onShare={onShare} shareState={shareState} results={t.results} />
       </div>

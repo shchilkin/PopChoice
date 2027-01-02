@@ -1,0 +1,66 @@
+/* The poster field and foreground follow the same theme, including first paint. */
+.scrim {
+  --veil-width: 46%;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse var(--veil-width) 48% at 50% 52%,
+      var(--pc-bg) 0%,
+      color-mix(in srgb, var(--pc-bg) 91%, transparent) 55%,
+      transparent 100%
+    ),
+    linear-gradient(
+      var(--pc-bg),
+      color-mix(in srgb, var(--pc-bg) 45%, transparent) 22%,
+      color-mix(in srgb, var(--pc-bg) 38%, transparent) 55%,
+      var(--pc-bg) 99%
+    );
+}
+
+@media (width < 56rem) {
+  .scrim {
+    --veil-width: 25rem;
+  }
+}
+
+.actions {
+  --pc-cta-shadow: 0 4px 14px rgb(0 0 0 / 14%);
+  --pc-cta-shadow-hover: 0 5px 16px rgb(0 0 0 / 22%);
+}
+
+.wordmark {
+  margin: 0.5rem 0 1.25rem;
+  font:
+    600 clamp(2.5rem, 14vw, 6rem) / 1.08 var(--font-oswald),
+    Oswald,
+    sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pc-gold-text);
+}
+
+.process {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding-inline: 1rem;
+  color: var(--pc-chip-text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  border-radius: 1rem;
+  cursor: pointer;
+}
+
+.process:is(:hover, :focus-visible) {
+  background: var(--pc-ghost);
+  color: var(--pc-t1);
+}
+
+.process:focus-visible {
+  outline: 2px solid var(--pc-gold-text);
+  outline-offset: 2px;
+}

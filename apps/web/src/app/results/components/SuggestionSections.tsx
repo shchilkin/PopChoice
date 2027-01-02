@@ -10,7 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useState, type RefObject } from 'react';
+import { type RefObject } from 'react';
 
 import { useLanguage } from '@/i18n';
 import { palette } from '@/styles/designTokens';
@@ -21,7 +21,6 @@ import { SmallSuggestionCard } from './SmallSuggestionCard';
 import type { MovieRecommendation } from '@/utils/client';
 
 type CarouselDirection = 'left' | 'right';
-type MorePicksLens = 'popular' | 'cozier' | 'bolder' | 'shorter';
 type MorePicksViewState = 'completed' | 'empty' | 'stalled' | 'loading' | 'ready';
 type MorePicksStatusIcon = 'check' | 'clock' | 'empty';
 type MorePicksStatusTone = 'muted' | 'success' | 'warning';
@@ -452,6 +451,7 @@ function MorePicksStatusMessage({
 
   return (
     <div
+      role="status"
       className="mt-5 flex items-center gap-2 rounded-lg px-4 py-3 text-sm"
       style={{
         background: 'var(--pc-ghost)',
@@ -479,7 +479,7 @@ function MorePicksButton({
   const buttonStyle = {
     background: `linear-gradient(135deg, ${palette.teal}22, ${palette.blue}22)`,
     border: `1px solid ${palette.teal}55`,
-    color: palette.teal,
+    color: 'var(--pc-chip-text)',
     fontSize: '0.85rem',
     fontWeight: 500,
     cursor: isLoading ? 'wait' : 'pointer',
@@ -492,29 +492,13 @@ function MorePicksButton({
         type="button"
         onClick={() => void onMorePicks()}
         disabled={isLoading}
-        className="flex items-center gap-2 px-5 py-2.5 rounded-2xl transition-colors duration-200 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pc-gold)]"
+        className="flex min-h-11 items-center gap-2 px-5 py-2.5 rounded-2xl transition-colors duration-200 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pc-gold)]"
         style={buttonStyle}
       >
         <MorePicksButtonContent isLoading={isLoading} label={label} loadingLabel={loadingLabel} />
       </button>
     </div>
   );
-}
-
-function getMorePicksLensOptions(results: ReturnType<typeof useLanguage>['t']['results']) {
-  return [
-    { value: 'popular' as const, label: results.morePicksLensPopular },
-    { value: 'cozier' as const, label: results.morePicksLensCozier },
-    { value: 'bolder' as const, label: results.morePicksLensBolder },
-    { value: 'shorter' as const, label: results.morePicksLensShorter },
-  ];
-}
-
-function getSelectedMorePicksLens(
-  lensOptions: ReturnType<typeof getMorePicksLensOptions>,
-  lens: MorePicksLens,
-) {
-  return lensOptions.find((option) => option.value === lens) ?? lensOptions[0];
 }
 
 function getMorePicksStaticContent(
@@ -551,7 +535,6 @@ function MorePicksControl({
   onMorePicks: () => Promise<void>;
   results: ReturnType<typeof useLanguage>['t']['results'];
 }) {
-  const [lens, setLens] = useState<MorePicksLens>('popular');
   const viewState = getMorePicksViewState({
     isFetchingMore,
     morePicksStatus,
@@ -561,10 +544,6 @@ function MorePicksControl({
   const staticContent = getMorePicksStaticContent(viewState, results);
 
   if (staticContent !== undefined) return staticContent;
-
-  const lensOptions = getMorePicksLensOptions(results);
-  const selectedLens = getSelectedMorePicksLens(lensOptions, lens);
-  const buttonLabel = results.morePicksButton.replace('{lens}', selectedLens.label);
 
   return (
     <div
@@ -586,31 +565,9 @@ function MorePicksControl({
             {results.morePicksHint}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {lensOptions.map((option) => {
-            const isSelected = option.value === lens;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setLens(option.value)}
-                aria-pressed={isSelected}
-                disabled={viewState === 'loading'}
-                className="rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pc-gold)]"
-                style={{
-                  background: isSelected ? 'var(--pc-gold-subtle)' : 'transparent',
-                  border: '1px solid var(--pc-bd2)',
-                  color: isSelected ? 'var(--pc-gold-text)' : 'var(--pc-chip-text)',
-                }}
-              >
-                {option.label}
-              </button>
-            );
-          })}
-        </div>
         <MorePicksButton
           isLoading={viewState === 'loading'}
-          label={buttonLabel}
+          label={results.morePicksButton}
           loadingLabel={results.morePicksLoading}
           onMorePicks={onMorePicks}
         />
@@ -651,12 +608,14 @@ export function TmdbSuggestionsSection({
       transition={{ duration: 0.6, delay: 0.45 }}
       className="mt-8"
     >
-      <div className="mb-4">
-        <SuggestionSectionTitle
-          label={t.results.foundOnTmdb}
-          gradient={`linear-gradient(180deg, ${palette.teal}, ${palette.blue})`}
-        />
-      </div>
+      {movies.length > 0 && (
+        <div className="mb-4">
+          <SuggestionSectionTitle
+            label={t.results.foundOnTmdb}
+            gradient={`linear-gradient(180deg, ${palette.teal}, ${palette.blue})`}
+          />
+        </div>
+      )}
 
       <TmdbMovies
         activeSuggestion={activeSuggestion}

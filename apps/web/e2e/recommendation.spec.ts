@@ -213,6 +213,13 @@ test('submits the normal duo quiz and renders deterministic duo results', async 
   await page.getByRole('button', { name: /Find My Movie/ }).click();
 
   await expectDeterministicDuoResults(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('heading', { name: 'The Matrix' })).toBeInViewport({ ratio: 1 });
+  const breakdown = page.getByText('What each person brought in');
+  await expect(breakdown).toBeHidden();
+  await page.getByText('How we weighed your preferences').click();
+  await expect(breakdown).toBeVisible();
+  await page.getByText('How we weighed your preferences').click();
   await captureDeterministicDuoEvidence(page);
 });
 
@@ -288,4 +295,26 @@ test('submits Fast Pick group and renders deterministic group results', async ({
   await completeFastPickQuestions(page);
 
   await expectDeterministicGroupResults(page);
+});
+
+test('mobile Fast Pick keeps actions visible and focuses the next question', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/quiz');
+  await page.getByRole('button', { name: /Fast Pick/ }).click();
+  await page.getByRole('button', { name: /Just me/ }).click();
+  const next = page.getByRole('button', { name: 'Continue' });
+  await expect(next).toBeInViewport({ ratio: 1 });
+  for (const name of ['Funny', 'Easy', 'Cozy']) {
+    await page.getByRole('button', { name, exact: true }).click();
+  }
+  const dark = page.getByRole('button', { name: 'Dark', exact: true });
+  await expect(dark).toBeDisabled();
+  await page.getByRole('button', { name: 'Easy', exact: true }).click();
+  await expect(dark).toBeEnabled();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await next.click();
+  const heading = page.getByRole('heading', { name: 'What should we avoid?' });
+  await expect(heading).toBeFocused();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(next).toBeInViewport({ ratio: 1 });
 });

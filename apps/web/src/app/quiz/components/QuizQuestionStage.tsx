@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 
 import { ProgressDots } from '@/components/ProgressDots';
 import { useLanguage } from '@/i18n';
@@ -132,6 +132,7 @@ export function QuizQuestionStage({
   questionsStep: StepKey | null;
 }) {
   const { t } = useLanguage();
+  const reducedMotion = useReducedMotion();
   const totalPeople = people.length;
   const activeStep = getActiveStepMeta({
     fastStep,
@@ -146,7 +147,7 @@ export function QuizQuestionStage({
   });
 
   return (
-    <div className="flex-1 overflow-hidden">
+    <div className="flex-1 overflow-clip max-sm:[&_button]:scroll-my-24">
       <AnimatePresence mode="wait" custom={dir}>
         <motion.div
           key={`${currentPersonIdx}-${questionsStep ?? fastStep}`}
@@ -155,8 +156,8 @@ export function QuizQuestionStage({
           initial="enter"
           animate="center"
           exit="exit"
-          transition={{ duration: 0.3, ease: 'easeInOut' }}
-          className="flex min-h-[80vh] flex-1 flex-col"
+          transition={{ duration: reducedMotion ? 0 : 0.2, ease: 'easeOut' }}
+          className="flex min-h-[80svh] flex-1 flex-col"
         >
           <QuizQuestionHeader
             activeStep={activeStep}
@@ -204,15 +205,16 @@ function QuizQuestionHeader({
   personLabel: string | null;
 }) {
   return (
-    <div className="px-5 pt-6 pb-4 flex flex-col gap-3 max-w-xl mx-auto w-full">
+    <div className="px-5 pt-5 pb-2 sm:pt-6 sm:pb-4 flex flex-col gap-3 max-w-xl mx-auto w-full">
       <PersonTurnPills people={people} currentPersonIdx={currentPersonIdx} />
 
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <StepProgress activeStep={activeStep} ofTotalTemplate={ofTotalTemplate} />
         <PersonTurnLabel label={personLabel} />
       </div>
 
       <div
+        className="hidden sm:block"
         style={{
           color: 'var(--pc-t3)',
           fontSize: '0.75rem',
@@ -234,7 +236,7 @@ function StepProgress({
   ofTotalTemplate: string;
 }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex shrink-0 items-center gap-3">
       <ProgressDots current={activeStep.index} total={activeStep.total} />
       <span style={{ color: 'var(--pc-t3)', fontSize: '0.78rem' }}>
         {ofTotalTemplate
@@ -247,7 +249,7 @@ function StepProgress({
 
 function PersonTurnLabel({ label }: { label: string | null }) {
   if (!label) return null;
-  return <span style={{ color: 'var(--pc-t2)', fontSize: '0.8rem' }}>👤 {label}</span>;
+  return <span className="truncate text-sm font-semibold text-[var(--pc-gold-text)]">{label}</span>;
 }
 
 function PersonTurnPills({
@@ -260,11 +262,11 @@ function PersonTurnPills({
   if (people.length <= 1) return null;
 
   return (
-    <div className="flex items-center gap-2 mb-1">
+    <div className="mb-1 hidden flex-wrap items-center gap-2 sm:flex">
       {people.map((person, index) => (
         <div
           key={index}
-          className="text-xs px-3 py-1 rounded-full transition-all duration-200"
+          className="max-w-full truncate text-xs px-3 py-1 rounded-full transition-all duration-200"
           style={getPersonTurnPillStyle({ currentPersonIdx, index })}
         >
           {person.name}

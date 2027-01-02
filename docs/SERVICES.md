@@ -85,7 +85,7 @@ without it.
 
 ```bash
 # From repo root
-npm run start:workers --workspace=apps/web
+npm run dev:workers
 ```
 
 Or via Docker Compose (workers.Dockerfile).

@@ -1,6 +1,6 @@
 'use client';
 
-import { Clapperboard, Clock, ImageIcon, Sparkles, Star, X } from 'lucide-react';
+import { Clock, ImageIcon, Sparkles, Star, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
@@ -9,7 +9,6 @@ import { createPortal } from 'react-dom';
 import { useLanguage } from '@/i18n';
 import { palette } from '@/styles/designTokens';
 
-import { AgeRatingPill } from './AgeRatingPill';
 import { MarkdownText } from './MarkdownText';
 import {
   buildResultMovieCardViewModel,
@@ -54,7 +53,7 @@ export function MainMovieCard({
         view={view}
       />
 
-      <MainMovieContent movie={movie} view={view} />
+      <MainMovieContent view={view} />
       <PosterLightbox
         movie={movie}
         onClose={() => setIsPosterOpen(false)}
@@ -81,7 +80,7 @@ function MainPosterSection({
   if (!view.hasPoster) return null;
 
   return (
-    <div className="relative h-72 md:h-96 overflow-hidden">
+    <div className="relative flex min-h-72 flex-col justify-end overflow-hidden pt-16 md:min-h-96">
       <div
         className="absolute inset-0 transition-opacity duration-700"
         style={{ opacity: imgLoaded ? 0 : 1, background: 'var(--pc-surface-deep)' }}
@@ -91,17 +90,15 @@ function MainPosterSection({
         alt={movie.name}
         fill
         priority
-        sizes="(max-width: 768px) 100vw, 600px"
-        className="object-cover transition-opacity duration-700"
+        sizes="(max-width: 768px) 100vw, 704px"
+        className="object-cover object-[center_33%] md:object-[center_26%] transition-opacity duration-700"
         style={{ opacity: imgLoaded ? 1 : 0 }}
         onLoad={onImageLoad}
       />
-      <div className="absolute inset-0" style={{ background: 'var(--pc-poster-grad)' }} />
-      <div className="absolute top-4 right-4 flex items-center gap-2">
-        <PosterOpenButton label={view.openPosterLabel} onClick={onPosterOpen} />
+      <div className="absolute inset-x-4 top-4 z-10 flex items-center justify-between gap-2">
         <SimilarityBadge similarity={movie.similarity} tone="poster" />
+        <PosterOpenButton label={view.openPosterLabel} onClick={onPosterOpen} />
       </div>
-      <AiPickBadge label={view.aiPickLabel} />
       <MainPosterTitle view={view} />
     </div>
   );
@@ -229,45 +226,22 @@ function PosterLightboxContent({
   );
 }
 
-function MainMovieContent({
-  movie,
-  view,
-}: {
-  movie: MovieRecommendation;
-  view: ResultMovieCardViewModel;
-}) {
+function MainMovieContent({ view }: { view: ResultMovieCardViewModel }) {
+  if (view.hasPoster && !view.hasDescription) return null;
   return (
-    <div className="p-6 pt-4">
+    <div className="p-4 sm:p-6 sm:pt-4">
       <NoPosterHeader view={view} />
-      <MainMatchSummary movie={movie} view={view} />
-      <MainScoreRow view={view} />
       <MainRationale view={view} />
-    </div>
-  );
-}
-
-function AiPickBadge({ label }: { label: string }) {
-  return (
-    <div className="absolute top-4 left-4">
-      <div
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold"
-        style={{
-          background: 'var(--pc-poster-chip-bg)',
-          border: '1px solid var(--pc-poster-chip-bd)',
-          color: 'var(--pc-poster-chip-text)',
-          backdropFilter: 'blur(10px)',
-        }}
-      >
-        <Sparkles size={10} style={{ color: 'var(--pc-poster-chip-accent)' }} />
-        {label}
-      </div>
     </div>
   );
 }
 
 function MainPosterTitle({ view }: { view: ResultMovieCardViewModel }) {
   return (
-    <div className="absolute bottom-6 left-6 right-6">
+    <div
+      className="relative wrap-anywhere px-5 pt-20 pb-4 sm:px-6"
+      style={{ background: 'var(--pc-poster-grad)' }}
+    >
       <h2
         className="mb-1"
         style={{
@@ -292,7 +266,7 @@ function NoPosterHeader({ view }: { view: ResultMovieCardViewModel }) {
   if (view.hasPoster) return null;
 
   return (
-    <div className="mb-4">
+    <div className="mb-4 wrap-anywhere">
       <h2
         style={{
           fontFamily: "var(--font-oswald), 'Oswald', sans-serif",
@@ -305,52 +279,16 @@ function NoPosterHeader({ view }: { view: ResultMovieCardViewModel }) {
       >
         {view.title}
       </h2>
-      <MetaItems className="mt-1" items={view.plainMetaItems} />
-    </div>
-  );
-}
-
-function MainMatchSummary({
-  movie,
-  view,
-}: {
-  movie: MovieRecommendation;
-  view: ResultMovieCardViewModel;
-}) {
-  return (
-    <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
-      <div className="flex items-center gap-2">
-        <Clapperboard size={13} style={{ color: 'var(--pc-chip-text)' }} />
-        <span
-          title={view.matchExactLabel}
-          style={{ color: 'var(--pc-chip-text)', fontSize: '0.82rem' }}
-        >
-          {view.year} · {view.matchLabel}
-        </span>
+      <MetaItems className="mt-2" items={view.plainMetaItems} />
+      <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-[var(--pc-chip-text)]">
+        <span title={view.matchExactLabel}>{view.matchLabel}</span>
+        {view.hasScore && (
+          <>
+            <StarRating score={view.score} />
+            <span>{view.score}/10</span>
+          </>
+        )}
       </div>
-      <MainAgeRatingPill movie={movie} view={view} />
-    </div>
-  );
-}
-
-function MainAgeRatingPill({
-  movie,
-  view,
-}: {
-  movie: MovieRecommendation;
-  view: ResultMovieCardViewModel;
-}) {
-  if (!view.hasRating) return null;
-  return <AgeRatingPill label={movie.age_rating!} />;
-}
-
-function MainScoreRow({ view }: { view: ResultMovieCardViewModel }) {
-  if (!view.hasScore) return null;
-
-  return (
-    <div className="flex items-center gap-2 mb-4">
-      <StarRating score={view.score} />
-      <span style={{ color: 'var(--pc-chip-text)', fontSize: '0.78rem' }}>{view.score}/10</span>
     </div>
   );
 }
@@ -368,7 +306,7 @@ function MetaItems({
     <div
       className={`flex items-center gap-3 flex-wrap${className ? ` ${className}` : ''}`}
       style={{
-        color: overlay ? 'var(--pc-poster-chip-muted)' : 'var(--pc-t2)',
+        color: overlay ? 'var(--pc-overlay-text)' : 'var(--pc-chip-text)',
         fontSize: '0.82rem',
       }}
     >
@@ -418,8 +356,7 @@ function renderOverlayRatingMetaItem(item: ResultMovieMetaItem): ReactNode {
     <span
       className="px-1.5 py-0.5 rounded"
       style={{
-        border: '1px solid var(--pc-poster-chip-bd)',
-        color: 'var(--pc-poster-chip-muted)',
+        border: '1px solid var(--pc-bd4)',
       }}
     >
       {item.label}
@@ -466,12 +403,12 @@ function MainRationale({ view }: { view: ResultMovieCardViewModel }) {
         <Sparkles size={12} style={{ color: 'var(--pc-gold-text)' }} />
         <span
           className="uppercase tracking-widest"
-          style={{ color: 'var(--pc-gold-text)', fontSize: '0.65rem' }}
+          style={{ color: 'var(--pc-gold-text)', fontSize: '0.75rem' }}
         >
           {view.rationaleLabel}
         </span>
       </div>
-      <p style={{ color: 'var(--pc-chip-text)', fontSize: '0.88rem', lineHeight: 1.75 }}>
+      <p style={{ color: 'var(--pc-chip-text)', fontSize: '0.95rem', lineHeight: 1.65 }}>
         <MarkdownText text={view.description} />
       </p>
     </div>

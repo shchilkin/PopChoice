@@ -50,7 +50,7 @@ type SelectableStyleOptions = {
 const SELECTABLE_CLASS_BY_LAYOUT: Record<SelectableLayout, string> = {
   'large-row':
     'flex items-center gap-4 rounded-2xl p-4 text-left transition-all duration-200 active:scale-[0.98]',
-  row: 'flex items-center gap-3 rounded-xl p-3.5 text-left transition-all duration-200 active:scale-[0.97]',
+  row: 'flex items-center gap-3 rounded-xl px-3 py-2 sm:p-3.5 text-left transition-all duration-200 active:scale-[0.97]',
   stack:
     'flex flex-col items-start gap-3 rounded-2xl p-4 text-left transition-all duration-200 active:scale-[0.97]',
 };
@@ -60,6 +60,13 @@ const INACTIVE_BORDER_BY_LAYOUT: Record<SelectableLayout, string> = {
   row: '1px solid var(--pc-bd1)',
   stack: '1px solid var(--pc-bd1)',
 };
+
+// The entering step mounts after AnimatePresence finishes the outgoing step.
+function focusStep(heading: HTMLHeadingElement | null) {
+  if (!heading) return;
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  heading.focus({ preventScroll: true });
+}
 
 export function StepHeader({
   accentBackground,
@@ -71,17 +78,20 @@ export function StepHeader({
   return (
     <div className="flex items-center gap-3">
       <div
-        className="flex h-10 w-10 items-center justify-center rounded-xl"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
         style={{ background: accentBackground, color: accentColor }}
       >
         {icon}
       </div>
       <div>
         <h2
+          tabIndex={-1}
+          ref={focusStep}
+          className="text-balance outline-none"
           style={{
             color: 'var(--pc-t1)',
             fontFamily: "var(--font-oswald), 'Oswald', sans-serif",
-            fontSize: '1.8rem',
+            fontSize: 'clamp(1.45rem, 6vw, 1.8rem)',
             fontWeight: '600',
             letterSpacing: '0.04em',
             lineHeight: 1.1,

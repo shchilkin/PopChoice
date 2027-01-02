@@ -32,7 +32,7 @@ export function MoodStep({ person, onUpdate }: MoodStepProps) {
         subtitle={t.quiz.mood.pickOne}
       />
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-2 min-[430px]:grid-cols-2 sm:gap-3">
         {GENRES.map((genre) => (
           <MoodOptionButton
             key={genre.id}
@@ -74,8 +74,9 @@ function MoodOptionButton({
         <genre.icon size={15} />
       </OptionIcon>
       <span
+        className="min-w-0 wrap-anywhere"
         style={{
-          color: selected ? genre.color : 'var(--pc-t2)',
+          color: selected ? 'var(--pc-t1)' : 'var(--pc-chip-text)',
           fontSize: '0.88rem',
           fontWeight: selected ? 600 : 400,
         }}

@@ -9,22 +9,23 @@ interface ParticleConfig {
   delay: number;
   dur: number;
   size: number;
-  opacity: number;
 }
 
 export default function FilmParticles() {
   const [particles] = useState<ParticleConfig[]>(() =>
-    Array.from({ length: 14 }, () => ({
+    Array.from({ length: 8 }, () => ({
       x: Math.random() * 100,
       delay: Math.random() * 6,
       dur: 8 + Math.random() * 10,
-      size: 4 + Math.random() * 6,
-      opacity: 0.15 + Math.random() * 0.25,
+      size: 3 + Math.random() * 3,
     })),
   );
 
   return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none">
+    <div
+      aria-hidden="true"
+      className="absolute inset-0 overflow-hidden pointer-events-none motion-reduce:hidden"
+    >
       {particles.map((p, i) => (
         <div
           key={i}
@@ -35,7 +36,6 @@ export default function FilmParticles() {
             width: p.size,
             height: p.size,
             background: i % 3 === 0 ? palette.gold : i % 3 === 1 ? palette.amber : palette.purple,
-            opacity: p.opacity,
             animation: `float-up ${p.dur}s ${p.delay}s linear infinite`,
           }}
         />
@@ -43,8 +43,7 @@ export default function FilmParticles() {
       <style>{`
         @keyframes float-up {
           0% { transform: translateY(0) rotate(0deg); opacity: 0; }
-          10% { opacity: 1; }
-          90% { opacity: 0.3; }
+          10%, 80% { opacity: 0.35; }
           100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
         }
       `}</style>
